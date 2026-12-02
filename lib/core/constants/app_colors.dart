@@ -61,4 +61,10 @@ class AppColors {
     AppColors.buttonBlueMid,
     AppColors.buttonBlueDark,
   ];
+
+  static const List<Color> paintedGoldBackgroundColor = [
+    AppColors.buttonGoldLight,
+    AppColors.buttonGold,
+    AppColors.buttonGoldDark,
+  ];
 }

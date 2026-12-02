@@ -63,6 +63,7 @@ flutter:
     - assets/images/backgrounds/
     - assets/images/icons/
     - assets/images/ui_elements/
+    - assets/images/hero/hero_card/
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

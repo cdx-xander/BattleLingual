@@ -52,4 +52,15 @@ class AssetPaths {
       'assets/images/ui_elements/review_words_btn.png';
   static const String victoryBanner =
       'assets/images/ui_elements/victory_banner.png';
+
+  // HERO CARDS
+
+  static const String heroAldric = 'assets/images/hero/hero_card/Aldric.png';
+  static const String heroDarius = 'assets/images/hero/hero_card/Darius.png';
+  static const String heroElara = 'assets/images/hero/hero_card/Elara.png';
+  static const String heroLyra = 'assets/images/hero/hero_card/Lyra.png';
+  static const String heroRaven = 'assets/images/hero/hero_card/Raven.png';
+  static const String heroRyo = 'assets/images/hero/hero_card/Ryo.png';
+  static const String heroSeraphine =
+      'assets/images/hero/hero_card/Seraphine.png';
 }

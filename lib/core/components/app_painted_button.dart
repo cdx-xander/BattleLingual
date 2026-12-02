@@ -1,3 +1,4 @@
+import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,9 @@ class AppPaintedButton extends StatefulWidget {
   final double cornerLength;
 
   final EdgeInsetsGeometry? padding;
+  final List<Color>? backgroundColors;
+  final List<Color>? borderColors;
+  final Color? shadowColor;
 
   const AppPaintedButton({
     super.key,
@@ -23,6 +27,9 @@ class AppPaintedButton extends StatefulWidget {
     this.borderWidth = 3.0,
     this.cornerLength = 14.0,
     this.padding,
+    this.backgroundColors,
+    this.borderColors,
+    this.shadowColor,
   });
 
   @override
@@ -63,9 +70,14 @@ class _AppPaintedButtonState extends State<AppPaintedButton> {
           width: widget.width,
           height: widget.height,
           child: CustomPaint(
-            painter: _ButtonPainter(
+            painter: ChamferedFramePainter(
               borderWidth: widget.borderWidth,
               cornerLength: widget.cornerLength,
+              backgroundColors:
+                  widget.backgroundColors ?? AppColors.paintedBackgroundColor,
+              borderColors:
+                  widget.borderColors ?? AppColors.paintedBorderColor,
+              shadowColor: widget.shadowColor ?? AppColors.buttonShadow,
             ),
             child: Padding(
               padding:
@@ -78,77 +90,5 @@ class _AppPaintedButtonState extends State<AppPaintedButton> {
         ),
       ),
     );
-  }
-}
-
-class _ButtonPainter extends CustomPainter {
-  final double borderWidth;
-  final double cornerLength;
-
-  const _ButtonPainter({
-    required this.borderWidth,
-    required this.cornerLength,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cut = cornerLength.clamp(
-      0.0,
-      size.shortestSide / 2,
-    );
-
-    final rect = Offset.zero & size;
-
-    final path = Path()
-      ..moveTo(cut, 0)
-      ..lineTo(size.width - cut, 0)
-      ..lineTo(size.width, cut)
-      ..lineTo(size.width, size.height - cut)
-      ..lineTo(size.width - cut, size.height)
-      ..lineTo(cut, size.height)
-      ..lineTo(0, size.height - cut)
-      ..lineTo(0, cut)
-      ..close();
-
-    // Shadow
-    final shadowPaint = Paint()
-      ..color = AppColors.buttonShadow
-      ..maskFilter = const MaskFilter.blur(
-        BlurStyle.normal,
-        8,
-      );
-
-    canvas.drawPath(
-      path.shift(const Offset(0, 5)),
-      shadowPaint,
-    );
-
-    // Background gradient
-    final bgPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: AppColors.paintedBackgroundColor,
-      ).createShader(rect);
-
-    canvas.drawPath(path, bgPaint);
-
-    // Gold border
-    final goldPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: AppColors.paintedBorderColor,
-      ).createShader(rect)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = borderWidth;
-
-    canvas.drawPath(path, goldPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ButtonPainter oldDelegate) {
-    return borderWidth != oldDelegate.borderWidth ||
-        cornerLength != oldDelegate.cornerLength;
   }
 }
