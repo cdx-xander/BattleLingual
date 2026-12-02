@@ -1,4 +1,5 @@
 
+import 'package:battlelingual/app/routes/app_routes.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/looby/widgets/lobby_background.dart';
@@ -23,7 +24,7 @@ class LobbyScreen extends StatelessWidget {
 
               // PLAYER PROFILE
               Positioned(
-                top: ResponsiveUtils.height(context, 30),
+                top: ResponsiveUtils.height(context, 20),
                 left: ResponsiveUtils.width(context, 20),
                 width: ResponsiveUtils.width(context, 220),
                 height: ResponsiveUtils.height(context, 70),
@@ -32,15 +33,28 @@ class LobbyScreen extends StatelessWidget {
 
               // CHARACTER STATS
               Positioned(
-                top: ResponsiveUtils.height(context, 120),
+                top: ResponsiveUtils.height(context, 110),
                 left: ResponsiveUtils.width(context, 30),
                 width: ResponsiveUtils.width(context, 170),
-                height: ResponsiveUtils.height(context, 150),
-                child: Container(color: Colors.red, child: LobbyCharacterStats()),
+                height: ResponsiveUtils.height(context, 170),
+                child: LobbyCharacterStats(
+                  characterName: 'Levi',
+                  currentAttack: 23,
+                  currentDefense: 30,
+                  currentHealth: 23,
+                  maxAttack: 100,
+                  maxDefense: 100,
+                  maxHealth: 100,
+                ),
               ),
 
-              // // CURRENCY
-              // LobbyCurrencySection(coinAmount: '1000000000',gemAmount: '100',),
+              // CURRENCY
+              Positioned(
+                top: ResponsiveUtils.height(context, 20),
+                right: ResponsiveUtils.width(context, 70),
+                height: ResponsiveUtils.height(context, 45),
+                child: LobbyCurrencySection(coinAmount: '1000000000', gemAmount: '100'),
+              ),
 
               // BUTTONS
               LobbyButtons(
@@ -48,7 +62,7 @@ class LobbyScreen extends StatelessWidget {
                   // TODO: Navigate to settings
                 },
                 onShopPressed: () {
-                  // TODO: Navigate to shop
+                  Navigator.pushNamed(context, AppRoutes.shop);
                 },
                 onAchievementsPressed: () {
                   // TODO: Navigate to achievements
@@ -62,6 +76,13 @@ class LobbyScreen extends StatelessWidget {
                 onPlayPressed: () {
                   // TODO: Navigate to battle
                 },
+                onLeftPressed: () {
+                  // TODO: Navigate to left
+                },
+                onRightPressed: () {
+                  // TODO: Navigate to right
+                }
+
               ),
             ],
           );

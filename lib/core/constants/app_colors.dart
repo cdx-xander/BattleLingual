@@ -41,6 +41,9 @@ class AppColors {
   static const Color buttonGold = Color(0xFFFFB703);
   static const Color buttonGoldLight = Color(0xFFFFED8A);
 
+  static const Color statsBg = Color(0xFF4D4C4C);
+  
+
   static const Color buttonShadow = Color(0xA6000000);
 
   static const List<Color> paintedBorderColor = [

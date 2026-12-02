@@ -20,13 +20,13 @@ class LobbyCharacterStats extends StatelessWidget {
 
   const LobbyCharacterStats({
     super.key,
-    this.characterName = 'Levi',
-    this.currentHealth = 250,
-    this.maxHealth = 500,
-    this.currentDefense = 250,
-    this.maxDefense = 500,
-    this.currentAttack = 250,
-    this.maxAttack = 500,
+    required this.characterName,
+    required this.currentHealth,
+    required this.maxHealth,
+    required this.currentDefense,
+    required this.maxDefense,
+    required this.currentAttack,
+    required this.maxAttack,
   });
 
   @override
@@ -42,7 +42,7 @@ class LobbyCharacterStats extends StatelessWidget {
             cornerLength: ResponsiveUtils.height(context, 15),
             borderWidth: ResponsiveUtils.height(context, 3),
             child: Padding(
-              padding: ResponsiveUtils.paddingOnly(context,top: 1,bottom: 1,),
+              padding: ResponsiveUtils.paddingOnly(context,top: 1,bottom: 1, left: 1, right: 5),
               child: Column(
                 children: [
                   Expanded(
@@ -51,11 +51,12 @@ class LobbyCharacterStats extends StatelessWidget {
                       currentValue: currentHealth,
                       maxValue: maxHealth,
                       color: Colors.red,
-                      iconPath: AssetPaths.googleIcon,
+                      iconPath: AssetPaths.hpIcon,
+                      context: context,
                     ),
                   ),
 
-                  SizedBox(height: ResponsiveUtils.height(context, 20) * 0.02),
+                  SizedBox(height: ResponsiveUtils.height(context, 5)),
 
                   Expanded(
                     child: _statRow(
@@ -63,11 +64,12 @@ class LobbyCharacterStats extends StatelessWidget {
                       currentValue: currentDefense,
                       maxValue: maxDefense,
                       color: const Color(0xFF93D792),
-                      iconPath: AssetPaths.googleIcon,
+                      iconPath: AssetPaths.shieldIcon,
+                      context: context,
                     ),
                   ),
 
-                  SizedBox(height: ResponsiveUtils.height(context, 20) * 0.02),
+                  SizedBox(height: ResponsiveUtils.height(context, 5)),
 
                   Expanded(
                     child: _statRow(
@@ -75,7 +77,8 @@ class LobbyCharacterStats extends StatelessWidget {
                       currentValue: currentAttack,
                       maxValue: maxAttack,
                       color: const Color(0xFF7F36F4),
-                      iconPath: AssetPaths.googleIcon,
+                      iconPath: AssetPaths.swordIcon,
+                      context: context,
                     ),
                   ),
                 ],
@@ -108,58 +111,45 @@ class LobbyCharacterStats extends StatelessWidget {
     required double maxValue,
     required Color color,
     required String iconPath,
+    required BuildContext context,
   }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final double boxWidth = constraints.maxWidth;
-        final double boxHeight = constraints.maxHeight;
+    return Row(
+      children: [
+        SvgPicture.asset(
+          iconPath,
+          width: ResponsiveUtils.width(context, 40),
+        ),
+    
+        SizedBox(width: ResponsiveUtils.width(context, 5)),    
 
-        return Row(
-          children: [
-            SvgPicture.asset(
-              iconPath,
-              height: boxHeight * 0.85,
-              width: boxHeight * 0.85,
-            ),
-
-            SizedBox(width: boxWidth * 0.04),
-
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    height: boxHeight * 0.55,
-                    width: double.infinity,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: AppText(text: text),
-                    ),
-                  ),
-
-                  SizedBox(height: boxHeight * 0.08),
-
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      boxHeight * 0.15,
-                    ),
-                    child: LinearProgressIndicator(
-                      minHeight: (boxHeight * 0.25).clamp(3.0, 14.0),
-                      color: color,
-                      backgroundColor: AppColors.surfaceParchment,
-                      value: maxValue > 0
-                          ? (currentValue / maxValue).clamp(0.0, 1.0)
-                          : 0,
-                    ),
-                  ),
-                ],
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: ResponsiveUtils.height(context, 20),
+                width: double.infinity,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: AppText(text: text),
+                ),
               ),
-            ),
-          ],
-        );
-      },
+    
+              SizedBox(height: ResponsiveUtils.height(context, 1)),
+
+              LinearProgressIndicator(
+                backgroundColor: AppColors.statsBg,
+                value: currentValue / maxValue,
+                minHeight: ResponsiveUtils.height(context, 5),
+                color: color,
+              )
+             
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

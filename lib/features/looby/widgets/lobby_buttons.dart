@@ -10,6 +10,8 @@ class LobbyButtons extends StatelessWidget {
   final VoidCallback onLibraryPressed;
   final VoidCallback onUpgradePressed;
   final VoidCallback onPlayPressed;
+  final VoidCallback onLeftPressed;
+  final VoidCallback onRightPressed;
 
   const LobbyButtons({
     super.key,
@@ -19,6 +21,8 @@ class LobbyButtons extends StatelessWidget {
     required this.onLibraryPressed,
     required this.onUpgradePressed,
     required this.onPlayPressed,
+    required this.onLeftPressed,
+    required this.onRightPressed,
   });
 
   @override
@@ -43,7 +47,7 @@ class LobbyButtons extends StatelessWidget {
           width: ResponsiveUtils.width(context, 70),
           child: AppImageButton(
             imagePath: AssetPaths.shopButton,
-            onPressed: onSettingsPressed,
+            onPressed: onShopPressed,
           ),
         ),
 
@@ -54,7 +58,7 @@ class LobbyButtons extends StatelessWidget {
           width: ResponsiveUtils.width(context, 70),
           child: AppImageButton(
             imagePath: AssetPaths.achievementsButton,
-            onPressed: onSettingsPressed,
+            onPressed: onAchievementsPressed,
           ),
         ),
 
@@ -65,7 +69,7 @@ class LobbyButtons extends StatelessWidget {
           width: ResponsiveUtils.width(context, 110),
           child: AppImageButton(
             imagePath: AssetPaths.libraryButton,
-            onPressed: onSettingsPressed,
+            onPressed: onLibraryPressed,
           ),
         ),
 
@@ -78,7 +82,7 @@ class LobbyButtons extends StatelessWidget {
           child: Center(
             child: AppImageButton(
               imagePath: AssetPaths.upgradeButton,
-              onPressed: onSettingsPressed,
+              onPressed: onUpgradePressed,
             ),
           ),
         ),
@@ -90,7 +94,29 @@ class LobbyButtons extends StatelessWidget {
           width: ResponsiveUtils.width(context, 170),
           child: AppImageButton(
             imagePath: AssetPaths.playButton,
-            onPressed: onSettingsPressed,
+            onPressed: onPlayPressed,
+          ),
+        ),
+
+        // left arrow
+        Positioned(
+          left: ResponsiveUtils.width(context, 250),
+          bottom: ResponsiveUtils.height(context, 150),
+          width: ResponsiveUtils.width(context, 40),
+          child: AppImageButton(
+            imagePath: AssetPaths.arrowLeft,
+            onPressed: onLeftPressed,
+          ),
+        ),
+
+        // right arrow
+        Positioned(
+          right: ResponsiveUtils.width(context, 250),
+          bottom: ResponsiveUtils.height(context, 150),
+          width: ResponsiveUtils.width(context, 40),
+          child: AppImageButton(
+            imagePath: AssetPaths.arrowRight,
+            onPressed: onRightPressed,
           ),
         ),
       ],
