@@ -1,4 +1,6 @@
+import 'package:battlelingual/features/achievements/screens/achievements_screen.dart';
 import 'package:battlelingual/features/authentication/screens/sign_in_screen.dart';
+import 'package:battlelingual/features/library/screens/library_screen.dart';
 import 'package:battlelingual/features/looby/screens/lobby_screen.dart';
 import 'package:battlelingual/features/shop/screen/shop_screen.dart';
 import 'package:battlelingual/features/splash/screens/splash_screen.dart';
@@ -10,11 +12,15 @@ class AppRoutes {
   static const String signIn = '/sign-in';
   static const String lobby = '/lobby';
   static const String shop = '/shop';
+  static const String achievements = '/achievements';
+  static const String library = '/library';
 
   static Map<String, WidgetBuilder> routes = {
     splash: (context) => const SplashScreen(),
     signIn: (context) => const SignInScreen(),
     lobby: (context) => const LobbyScreen(),
     shop: (context) => const ShopScreen(),
+    achievements: (context) => const AchievementsScreen(),
+    library: (context) => const LibraryScreen(),
   };
 }

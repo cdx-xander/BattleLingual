@@ -96,197 +96,216 @@ class ShopHeroDetailPanel extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Hero name
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: AppText(
-                    text: hero.name,
-                    fontSize: ResponsiveUtils.fontSize(context, 22),
-                    fontWeight: FontWeight.bold,
-                    textAlign: TextAlign.center,
-                    shadows: const [
-                      Shadow(
-                        color: AppColors.buttonShadow,
-                        offset: Offset(0, 2),
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                ),
-
-                SizedBox(height: ResponsiveUtils.height(context, 3)),
-
-                // Rarity pill
-                Center(
-                  child: AppPaintedPanel(
-                    cornerLength: ResponsiveUtils.scale(context, 7),
-                    borderWidth: ResponsiveUtils.scale(context, 1.5),
-                    backgroundColors: hero.rarity.badgeColors,
-                    borderColors: [
-                      hero.rarity.accentColor,
-                      AppColors.buttonGoldLight,
-                      hero.rarity.accentColor,
-                    ],
-                    shadowBlur: 4,
-                    shadowOffset: const Offset(0, 2),
-                    padding: ResponsiveUtils.paddingSymmetric(
-                      context,
-                      horizontal: 14,
-                      vertical: 2,
-                    ),
-                    child: AppText(
-                      text: '◆  ${hero.rarity.label}  ◆',
-                      fontSize: ResponsiveUtils.fontSize(context, 9.5),
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.0,
-                      maxLines: 1,
-                    ),
-                  ),
-                ),
-
-                SizedBox(height: ResponsiveUtils.height(context, 6)),
-
-                // Lore description
-                AppText(
-                  text: hero.description,
-                  fontSize: ResponsiveUtils.fontSize(context, 10),
-                  color: AppColors.textPrimary.withValues(alpha: 0.9),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  height: 1.25,
-                ),
-
-                SizedBox(height: ResponsiveUtils.height(context, 6)),
-
-                // Stats container
-                AppPaintedPanel(
-                  cornerLength: ResponsiveUtils.scale(context, 9),
-                  borderWidth: ResponsiveUtils.scale(context, 1.8),
-                  backgroundColors: const [
-                    AppColors.backgroundDark,
-                    AppColors.buttonBlueDark,
-                  ],
-                  shadowBlur: 3,
-                  shadowOffset: const Offset(0, 2),
-                  padding: ResponsiveUtils.paddingSymmetric(
-                    context,
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _statRow(
-                        context: context,
-                        iconPath: AssetPaths.hpIcon,
-                        label: 'Health',
-                        value: hero.health.toString(),
-                      ),
-                      SizedBox(height: ResponsiveUtils.height(context, 4)),
-                      _statRow(
-                        context: context,
-                        iconPath: AssetPaths.shieldIcon,
-                        label: 'Defense',
-                        value: hero.defense.toString(),
-                      ),
-                      SizedBox(height: ResponsiveUtils.height(context, 4)),
-                      _statRow(
-                        context: context,
-                        iconPath: AssetPaths.swordIcon,
-                        label: 'Damage',
-                        value: hero.damage.toString(),
-                      ),
-                    ],
-                  ),
-                ),
-
-                SizedBox(height: ResponsiveUtils.height(context, 6)),
-
-                // Skill section header
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        height: 1,
-                        color: AppColors.accentGold.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    Padding(
-                      padding: ResponsiveUtils.paddingSymmetric(
-                        context,
-                        horizontal: 8,
-                      ),
-                      child: AppText(
-                        text: 'Skill',
-                        fontSize: ResponsiveUtils.fontSize(context, 10.5),
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.accentGold,
-                      ),
-                    ),
-                    Expanded(
-                      child: Container(
-                        height: 1,
-                        color: AppColors.accentGold.withValues(alpha: 0.55),
-                      ),
-                    ),
-                  ],
-                ),
-
-                SizedBox(height: ResponsiveUtils.height(context, 4)),
-
-                // Skill details
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    AppPaintedPanel(
-                      width: ResponsiveUtils.scale(context, 34),
-                      height: ResponsiveUtils.scale(context, 34),
-                      cornerLength: ResponsiveUtils.scale(context, 8),
-                      borderWidth: ResponsiveUtils.scale(context, 1.8),
-                      backgroundColors: const [
-                        AppColors.accentAmber,
-                        AppColors.backgroundDark,
-                      ],
-                      shadowBlur: 3,
-                      shadowOffset: const Offset(0, 2),
-                      padding: EdgeInsets.zero,
-                      child: Center(
-                        child: Icon(
-                          hero.skillIcon,
-                          color: AppColors.buttonGoldLight,
-                          size: ResponsiveUtils.scale(context, 18),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: ResponsiveUtils.width(context, 8)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppText(
-                            text: hero.skillName,
-                            fontSize: ResponsiveUtils.fontSize(context, 11.5),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Hero name
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AppText(
+                            text: hero.name,
+                            fontSize: ResponsiveUtils.fontSize(context, 22),
                             fontWeight: FontWeight.bold,
-                            color: AppColors.accentGold,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            shadows: const [
+                              Shadow(
+                                color: AppColors.buttonShadow,
+                                offset: Offset(0, 2),
+                                blurRadius: 4,
+                              ),
+                            ],
                           ),
-                          AppText(
-                            text: hero.skillDescription,
-                            fontSize: ResponsiveUtils.fontSize(context, 9.5),
-                            color: AppColors.textPrimary.withValues(alpha: 0.9),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            height: 1.2,
+                        ),
+
+                        SizedBox(height: ResponsiveUtils.height(context, 3)),
+
+                        // Rarity pill
+                        Center(
+                          child: AppPaintedPanel(
+                            cornerLength: ResponsiveUtils.scale(context, 7),
+                            borderWidth: ResponsiveUtils.scale(context, 1.5),
+                            backgroundColors: hero.rarity.badgeColors,
+                            borderColors: [
+                              hero.rarity.accentColor,
+                              AppColors.buttonGoldLight,
+                              hero.rarity.accentColor,
+                            ],
+                            shadowBlur: 4,
+                            shadowOffset: const Offset(0, 2),
+                            padding: ResponsiveUtils.paddingSymmetric(
+                              context,
+                              horizontal: 14,
+                              vertical: 2,
+                            ),
+                            child: AppText(
+                              text: '◆  ${hero.rarity.label}  ◆',
+                              fontSize: ResponsiveUtils.fontSize(context, 9.5),
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.0,
+                              maxLines: 1,
+                            ),
                           ),
-                        ],
-                      ),
+                        ),
+
+                        SizedBox(height: ResponsiveUtils.height(context, 6)),
+
+                        // Lore description
+                        AppText(
+                          text: hero.description,
+                          fontSize: ResponsiveUtils.fontSize(context, 10),
+                          color: AppColors.textPrimary.withValues(alpha: 0.9),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          height: 1.25,
+                        ),
+
+                        SizedBox(height: ResponsiveUtils.height(context, 6)),
+
+                        // Stats container
+                        AppPaintedPanel(
+                          cornerLength: ResponsiveUtils.scale(context, 9),
+                          borderWidth: ResponsiveUtils.scale(context, 1.8),
+                          backgroundColors: const [
+                            AppColors.backgroundDark,
+                            AppColors.buttonBlueDark,
+                          ],
+                          shadowBlur: 3,
+                          shadowOffset: const Offset(0, 2),
+                          padding: ResponsiveUtils.paddingSymmetric(
+                            context,
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _statRow(
+                                context: context,
+                                iconPath: AssetPaths.hpIcon,
+                                label: 'Health',
+                                value: hero.health.toString(),
+                              ),
+                              SizedBox(
+                                height: ResponsiveUtils.height(context, 4),
+                              ),
+                              _statRow(
+                                context: context,
+                                iconPath: AssetPaths.shieldIcon,
+                                label: 'Defense',
+                                value: hero.defense.toString(),
+                              ),
+                              SizedBox(
+                                height: ResponsiveUtils.height(context, 4),
+                              ),
+                              _statRow(
+                                context: context,
+                                iconPath: AssetPaths.swordIcon,
+                                label: 'Damage',
+                                value: hero.damage.toString(),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(height: ResponsiveUtils.height(context, 6)),
+
+                        // Skill section header
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                height: 1,
+                                color:
+                                    AppColors.accentGold.withValues(alpha: 0.55),
+                              ),
+                            ),
+                            Padding(
+                              padding: ResponsiveUtils.paddingSymmetric(
+                                context,
+                                horizontal: 8,
+                              ),
+                              child: AppText(
+                                text: 'Skill',
+                                fontSize:
+                                    ResponsiveUtils.fontSize(context, 10.5),
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.accentGold,
+                              ),
+                            ),
+                            Expanded(
+                              child: Container(
+                                height: 1,
+                                color:
+                                    AppColors.accentGold.withValues(alpha: 0.55),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        SizedBox(height: ResponsiveUtils.height(context, 4)),
+
+                        // Skill details
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            AppPaintedPanel(
+                              width: ResponsiveUtils.scale(context, 34),
+                              height: ResponsiveUtils.scale(context, 34),
+                              cornerLength: ResponsiveUtils.scale(context, 8),
+                              borderWidth: ResponsiveUtils.scale(context, 1.8),
+                              backgroundColors: const [
+                                AppColors.accentAmber,
+                                AppColors.backgroundDark,
+                              ],
+                              shadowBlur: 3,
+                              shadowOffset: const Offset(0, 2),
+                              padding: EdgeInsets.zero,
+                              child: Center(
+                                child: Icon(
+                                  hero.skillIcon,
+                                  color: AppColors.buttonGoldLight,
+                                  size: ResponsiveUtils.scale(context, 18),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: ResponsiveUtils.width(context, 8)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AppText(
+                                    text: hero.skillName,
+                                    fontSize:
+                                        ResponsiveUtils.fontSize(context, 11.5),
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.accentGold,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  AppText(
+                                    text: hero.skillDescription,
+                                    fontSize:
+                                        ResponsiveUtils.fontSize(context, 9.5),
+                                    color: AppColors.textPrimary
+                                        .withValues(alpha: 0.9),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    height: 1.2,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
 
-                const Spacer(),
+                SizedBox(height: ResponsiveUtils.height(context, 6)),
 
                 // Price / Owned status bar
                 AppPaintedPanel(

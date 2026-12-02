@@ -65,10 +65,10 @@ class LobbyScreen extends StatelessWidget {
                   Navigator.pushNamed(context, AppRoutes.shop);
                 },
                 onAchievementsPressed: () {
-                  // TODO: Navigate to achievements
+                  Navigator.pushNamed(context, AppRoutes.achievements);
                 },
                 onLibraryPressed: () {
-                  // TODO: Navigate to library
+                  Navigator.pushNamed(context, AppRoutes.library);
                 },
                 onUpgradePressed: () {
                   // TODO: Navigate to upgrade

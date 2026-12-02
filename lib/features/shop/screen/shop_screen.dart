@@ -1,4 +1,3 @@
-import 'package:battlelingual/core/components/app_back_button.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
@@ -140,7 +139,6 @@ class _ShopScreenState extends State<ShopScreen> {
             child: ShopHeader(
               coinAmount: _formatAmount(_coins),
               gemAmount: _formatAmount(_gems),
-              onHomePressed: () => Navigator.of(context).pop(),
             ),
           ),
 
@@ -171,15 +169,6 @@ class _ShopScreenState extends State<ShopScreen> {
                           onHeroSelected: (hero) {
                             setState(() => _selectedHeroId = hero.id);
                           },
-                        ),
-                      ),
-                      SizedBox(height: ResponsiveUtils.height(context, 6)),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: SizedBox(
-                          width: ResponsiveUtils.width(context, 95),
-                          height: ResponsiveUtils.height(context, 36),
-                          child: const AppBackButton(),
                         ),
                       ),
                     ],
