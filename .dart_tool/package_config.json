@@ -273,8 +273,8 @@
     }
   ],
   "generator": "pub",
-  "generatorVersion": "3.14.0",
+  "generatorVersion": "3.14.2",
   "flutterRoot": "file:///C:/Users/xazcher/develop/flutter",
-  "flutterVersion": "3.50.1",
+  "flutterVersion": "3.50.2",
   "pubCache": "file:///C:/Users/xazcher/AppData/Local/Pub/Cache"
 }
