@@ -64,10 +64,10 @@ class AssetPaths {
   static const String heroSeraphine =
       'assets/images/hero/hero_card/Seraphine.png';
 
-  // HERO STANDING SPRITES
+  // HERO STANDING GIFS
 
-  static const String heroAldricStanding =
-      'assets/images/hero/sprite/standing/Aldric_standing.png';
-  static const String heroDariusStanding =
-      'assets/images/hero/sprite/standing/Darius_standing.png';
+  static const String heroAldricGif =
+      'assets/images/hero/hero_gif/Aldric-standing.gif';
+  static const String heroDariusGif =
+      'assets/images/hero/hero_gif/darius-standing.gif';
 }

@@ -1,13 +1,17 @@
 import 'package:battlelingual/core/constants/asset_paths.dart';
 
-/// Hero metadata and standing sprite sheet configuration for the Lobby screen.
+/// Hero metadata, standing GIF configuration, and upgrade progression for the Lobby screen.
 class LobbyHero {
+  static const int maxLevel = 10;
+  static const double healthPerLevel = 35;
+  static const double defensePerLevel = 8;
+  static const double attackPerLevel = 8;
+  static const int baseUpgradeCost = 250;
+
   final String id;
   final String name;
-  final String standingSpritePath;
-  final int columns;
-  final int rows;
-  final int frameCount;
+  final String gifPath;
+  final int level;
   final double health;
   final double maxHealth;
   final double defense;
@@ -18,10 +22,8 @@ class LobbyHero {
   const LobbyHero({
     required this.id,
     required this.name,
-    required this.standingSpritePath,
-    this.columns = 6,
-    this.rows = 2,
-    this.frameCount = 12,
+    required this.gifPath,
+    this.level = 1,
     required this.health,
     this.maxHealth = 1200,
     required this.defense,
@@ -29,17 +31,34 @@ class LobbyHero {
     required this.attack,
     this.maxAttack = 300,
   });
+
+  bool get isMaxLevel => level >= maxLevel;
+
+  int get upgradeCost => level * baseUpgradeCost;
+
+  LobbyHero upgraded() {
+    if (isMaxLevel) return this;
+    return LobbyHero(
+      id: id,
+      name: name,
+      gifPath: gifPath,
+      level: level + 1,
+      health: (health + healthPerLevel).clamp(0, maxHealth),
+      maxHealth: maxHealth,
+      defense: (defense + defensePerLevel).clamp(0, maxDefense),
+      maxDefense: maxDefense,
+      attack: (attack + attackPerLevel).clamp(0, maxAttack),
+      maxAttack: maxAttack,
+    );
+  }
 }
 
-/// Heroes that currently have standing sprite sheets in assets/images/hero/sprite/standing.
+/// Heroes that currently have standing GIFs in assets/images/hero/hero_gif.
 const List<LobbyHero> defaultLobbyHeroes = [
   LobbyHero(
     id: 'aldric',
     name: 'Aldric',
-    standingSpritePath: AssetPaths.heroAldricStanding,
-    columns: 6,
-    rows: 2,
-    frameCount: 12,
+    gifPath: AssetPaths.heroAldricGif,
     health: 850,
     defense: 120,
     attack: 180,
@@ -47,10 +66,7 @@ const List<LobbyHero> defaultLobbyHeroes = [
   LobbyHero(
     id: 'darius',
     name: 'Darius',
-    standingSpritePath: AssetPaths.heroDariusStanding,
-    columns: 6,
-    rows: 2,
-    frameCount: 12,
+    gifPath: AssetPaths.heroDariusGif,
     health: 720,
     defense: 105,
     attack: 225,
