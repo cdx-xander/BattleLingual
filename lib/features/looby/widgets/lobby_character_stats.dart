@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 class LobbyCharacterStats extends StatelessWidget {
   final String characterName;
+  final int level;
 
   final double currentHealth;
   final double maxHealth;
@@ -21,6 +22,7 @@ class LobbyCharacterStats extends StatelessWidget {
   const LobbyCharacterStats({
     super.key,
     required this.characterName,
+    this.level = 1,
     required this.currentHealth,
     required this.maxHealth,
     required this.currentDefense,
@@ -90,14 +92,36 @@ class LobbyCharacterStats extends StatelessWidget {
         Positioned(
           top: 0,
           height: ResponsiveUtils.height(context, 40),
-          left: ResponsiveUtils.width(context, 20),
-          right: ResponsiveUtils.width(context, 20),
+          left: ResponsiveUtils.width(context, 14),
+          right: ResponsiveUtils.width(context, 14),
           child: AppPaintedPanel(
             cornerLength: ResponsiveUtils.height(context, 15),
             borderWidth: ResponsiveUtils.height(context, 3),
+            padding: ResponsiveUtils.paddingSymmetric(
+              context,
+              horizontal: 8,
+            ),
             child: Center(
-              child: AppText(text: characterName,
-              fontSize: ResponsiveUtils.fontSize(context, 20),),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppText(
+                      text: characterName,
+                      fontSize: ResponsiveUtils.fontSize(context, 18),
+                      fontWeight: FontWeight.bold,
+                    ),
+                    SizedBox(width: ResponsiveUtils.width(context, 6)),
+                    AppText(
+                      text: 'Lv. $level',
+                      fontSize: ResponsiveUtils.fontSize(context, 13),
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.accentGold,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -133,7 +157,9 @@ class LobbyCharacterStats extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: AppText(text: text),
+                  child: AppText(
+                    text: '$text  ${currentValue.toInt()}',
+                  ),
                 ),
               ),
     
@@ -141,7 +167,9 @@ class LobbyCharacterStats extends StatelessWidget {
 
               LinearProgressIndicator(
                 backgroundColor: AppColors.statsBg,
-                value: currentValue / maxValue,
+                value: maxValue > 0
+                    ? (currentValue / maxValue).clamp(0.0, 1.0)
+                    : 0.0,
                 minHeight: ResponsiveUtils.height(context, 5),
                 color: color,
               )

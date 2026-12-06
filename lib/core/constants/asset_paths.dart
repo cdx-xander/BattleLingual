@@ -63,4 +63,66 @@ class AssetPaths {
   static const String heroRyo = 'assets/images/hero/hero_card/Ryo.png';
   static const String heroSeraphine =
       'assets/images/hero/hero_card/Seraphine.png';
+
+  // HERO STANDING GIFS
+
+  static const String heroAldricGif =
+      'assets/images/hero/hero_gif/Aldric-standing.gif';
+  static const String heroDariusGif =
+      'assets/images/hero/hero_gif/Darius-standing.gif';
+  static const String heroElaraGif =
+      'assets/images/hero/hero_gif/Elara-standing.gif';
+  static const String heroLyraGif =
+      'assets/images/hero/hero_gif/Lyra-standing.gif';
+  static const String heroRyoGif =
+      'assets/images/hero/hero_gif/Ryo-standing.gif';
+  static const String heroRavenGif =
+      'assets/images/hero/hero_gif/Raven-standing.gif';
+
+  // GAMEPLAY SPRITESHEETS
+
+  static const String heroAldricWalkSheet =
+      'assets/images/gameplay/hero_aldric_walk.png';
+  static const String heroDariusWalkSheet =
+      'assets/images/gameplay/hero_darius_walk.png';
+  static const String heroElaraWalkSheet =
+      'assets/images/gameplay/hero_elara_walk.png';
+  static const String heroLyraWalkSheet =
+      'assets/images/gameplay/hero_lyra_walk.png';
+  static const String heroRyoWalkSheet =
+      'assets/images/gameplay/hero_ryo_walk.png';
+  static const String heroScarletWalkSheet =
+      'assets/images/gameplay/hero_scarlet_walk.png';
+  static const String monsterSlimeSheet =
+      'assets/images/gameplay/monster_slime.png';
+  static const String monsterGoblinSheet =
+      'assets/images/gameplay/monster_goblin.png';
+  static const String monsterOrcSheet =
+      'assets/images/gameplay/monster_orc.png';
+  static const String monsterDragonSheet =
+      'assets/images/gameplay/monster_dragon.png';
+
+  // TILED MAPS
+
+  static const String autumnMapTmx = 'assets/map/autumn_map/autumn_map.tmx';
+  static const String desertMapTmx = 'assets/map/desert_map/desert_map.tmx';
+  static const String grasslandMapTmx =
+      'assets/map/grassland_map/grassland_map.tmx';
+  static const String iceMapTmx = 'assets/map/ice_map/ice_map.tmx';
+  static const String swampMapTmx = 'assets/map/swamp_map/swamp_map.tmx';
+
+  // AUDIO SFX
+
+  static const String sfxToggleLeft = 'assets/audio/sfx/toggle_001.ogg';
+  static const String sfxToggleRight = 'assets/audio/sfx/toggle_002.ogg';
+  static const String sfxSelect = 'assets/audio/sfx/select_007.ogg';
+
+  // AUDIO MUSIC
+
+  static const String musicNewSunrise = 'assets/audio/music/New Sunrise.wav';
+  static const String musicTownTheme = 'assets/audio/music/TownTheme.mp3';
+  static const String musicTadUnexplored =
+      'assets/audio/music/tad_-_unexplored_-_expanded_1_by_bo_jingles.mp3';
+  static const String musicForestAmbience =
+      'assets/audio/music/Forest_Ambience.mp3';
 }

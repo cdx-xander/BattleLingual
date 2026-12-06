@@ -1,3 +1,5 @@
+import 'package:battlelingual/core/constants/asset_paths.dart';
+import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:flutter/material.dart';
 
 class AppImageButton extends StatefulWidget {
@@ -6,6 +8,7 @@ class AppImageButton extends StatefulWidget {
   final double? width;
   final double? height;
   final double pressScale;
+  final String? sfxPath;
 
   const AppImageButton({
     super.key,
@@ -14,6 +17,7 @@ class AppImageButton extends StatefulWidget {
     this.width,
     this.height,
     this.pressScale = 0.94,
+    this.sfxPath,
   });
 
   @override
@@ -31,6 +35,7 @@ class _AppImageButtonState extends State<AppImageButton> {
   void _onTapUp(TapUpDetails details) {
     if (!_isPressed) return;
     setState(() => _isPressed = false);
+    AudioService.instance.playSfx(widget.sfxPath ?? AssetPaths.sfxSelect);
     widget.onPressed?.call();
   }
 

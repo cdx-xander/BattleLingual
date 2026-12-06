@@ -1,5 +1,7 @@
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
+import 'package:battlelingual/core/constants/asset_paths.dart';
+import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:flutter/material.dart';
 
@@ -17,6 +19,7 @@ class AppPaintedButton extends StatefulWidget {
   final List<Color>? backgroundColors;
   final List<Color>? borderColors;
   final Color? shadowColor;
+  final String? sfxPath;
 
   const AppPaintedButton({
     super.key,
@@ -30,6 +33,7 @@ class AppPaintedButton extends StatefulWidget {
     this.backgroundColors,
     this.borderColors,
     this.shadowColor,
+    this.sfxPath,
   });
 
   @override
@@ -47,6 +51,7 @@ class _AppPaintedButtonState extends State<AppPaintedButton> {
   void _handleTapUp(TapUpDetails details) {
     if (!_isPressed) return;
     setState(() => _isPressed = false);
+    AudioService.instance.playSfx(widget.sfxPath ?? AssetPaths.sfxSelect);
     widget.onPressed?.call();
   }
 

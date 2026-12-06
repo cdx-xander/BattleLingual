@@ -3,15 +3,15 @@ import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:flutter/widgets.dart';
 
 class AppBackButton extends StatelessWidget {
-  const AppBackButton({super.key});
+  final VoidCallback? onPressed;
+
+  const AppBackButton({super.key, this.onPressed});
 
   @override
   Widget build(BuildContext context) {
     return AppImageButton(
       imagePath: AssetPaths.backButton,
-      onPressed: () {
-        Navigator.of(context).pop();
-      },
+      onPressed: onPressed ?? () => Navigator.of(context).pop(),
     );
   }
 }

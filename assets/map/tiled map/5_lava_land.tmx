@@ -1,0 +1,1425 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="56" height="18" tilewidth="32" tileheight="32" infinite="0" nextlayerid="3" nextobjectid="170">
+ <tileset firstgid="1" name="lava_tiles" tilewidth="32" tileheight="32" tilecount="8" columns="8">
+  <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/tiles.png" width="256" height="32"/>
+  <tile id="0">
+   <properties>
+    <property name="name" value="Ground 1"/>
+   </properties>
+  </tile>
+  <tile id="1">
+   <properties>
+    <property name="name" value="Ground 2"/>
+   </properties>
+  </tile>
+  <tile id="2">
+   <properties>
+    <property name="name" value="Ground 3"/>
+   </properties>
+  </tile>
+  <tile id="3">
+   <properties>
+    <property name="name" value="Ground 4"/>
+   </properties>
+  </tile>
+  <tile id="4">
+   <properties>
+    <property name="name" value="Cobblestone path 1"/>
+   </properties>
+  </tile>
+  <tile id="5">
+   <properties>
+    <property name="name" value="Cobblestone path 2"/>
+   </properties>
+  </tile>
+  <tile id="6">
+   <properties>
+    <property name="name" value="Cobblestone path 3"/>
+   </properties>
+  </tile>
+  <tile id="7">
+   <properties>
+    <property name="name" value="Cobblestone path 4"/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="9" name="lava_objects" tilewidth="280" tileheight="258" tilecount="169" columns="0">
+  <grid orientation="orthogonal" width="1" height="1"/>
+  <tile id="0">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_001"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_001.png" width="16" height="14"/>
+  </tile>
+  <tile id="1">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_002"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_002.png" width="19" height="22"/>
+  </tile>
+  <tile id="2">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_003"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_003.png" width="38" height="37"/>
+  </tile>
+  <tile id="3">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_004"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_004.png" width="46" height="30"/>
+  </tile>
+  <tile id="4">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_005"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_005.png" width="58" height="38"/>
+  </tile>
+  <tile id="5">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_006"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_006.png" width="45" height="46"/>
+  </tile>
+  <tile id="6">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_007"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_007.png" width="88" height="45"/>
+  </tile>
+  <tile id="7">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_008"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_008.png" width="37" height="48"/>
+  </tile>
+  <tile id="8">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_009"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_009.png" width="29" height="22"/>
+  </tile>
+  <tile id="9">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_010"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_010.png" width="54" height="64"/>
+  </tile>
+  <tile id="10">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_011"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_011.png" width="75" height="70"/>
+  </tile>
+  <tile id="11">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_012"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_012.png" width="101" height="75"/>
+  </tile>
+  <tile id="12">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_013"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_013.png" width="43" height="74"/>
+  </tile>
+  <tile id="13">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_014"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_014.png" width="46" height="46"/>
+  </tile>
+  <tile id="14">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_015"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_015.png" width="19" height="24"/>
+  </tile>
+  <tile id="15">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_016"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_016.png" width="88" height="69"/>
+  </tile>
+  <tile id="16">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_017"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_017.png" width="62" height="78"/>
+  </tile>
+  <tile id="17">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_018"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_018.png" width="112" height="109"/>
+  </tile>
+  <tile id="18">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_019"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_019.png" width="104" height="115"/>
+  </tile>
+  <tile id="19">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_020"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_020.png" width="80" height="118"/>
+  </tile>
+  <tile id="20">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_021"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_021.png" width="11" height="14"/>
+  </tile>
+  <tile id="21">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_022"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_022.png" width="18" height="19"/>
+  </tile>
+  <tile id="22">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_023"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_023.png" width="72" height="72"/>
+  </tile>
+  <tile id="23">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_024"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_024.png" width="13" height="22"/>
+  </tile>
+  <tile id="24">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_025"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_025.png" width="91" height="139"/>
+  </tile>
+  <tile id="25">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_026"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_026.png" width="45" height="50"/>
+  </tile>
+  <tile id="26">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_027"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_027.png" width="64" height="70"/>
+  </tile>
+  <tile id="27">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_028"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_028.png" width="72" height="67"/>
+  </tile>
+  <tile id="28">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_029"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_029.png" width="171" height="123"/>
+  </tile>
+  <tile id="29">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_030"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_030.png" width="74" height="62"/>
+  </tile>
+  <tile id="30">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_031"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_031.png" width="136" height="147"/>
+  </tile>
+  <tile id="31">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_032"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_032.png" width="16" height="14"/>
+  </tile>
+  <tile id="32">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_033"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_033.png" width="184" height="160"/>
+  </tile>
+  <tile id="33">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_034"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_034.png" width="42" height="50"/>
+  </tile>
+  <tile id="34">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_035"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_035.png" width="22" height="26"/>
+  </tile>
+  <tile id="35">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_036"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_036.png" width="34" height="37"/>
+  </tile>
+  <tile id="36">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_037"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_037.png" width="80" height="77"/>
+  </tile>
+  <tile id="37">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_038"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_038.png" width="50" height="37"/>
+  </tile>
+  <tile id="38">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_039"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_039.png" width="150" height="189"/>
+  </tile>
+  <tile id="39">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_040"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_040.png" width="16" height="14"/>
+  </tile>
+  <tile id="40">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_041"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_041.png" width="64" height="80"/>
+  </tile>
+  <tile id="41">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_042"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_042.png" width="43" height="37"/>
+  </tile>
+  <tile id="42">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_043"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_043.png" width="109" height="170"/>
+  </tile>
+  <tile id="43">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_044"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_044.png" width="46" height="56"/>
+  </tile>
+  <tile id="44">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_045"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_045.png" width="80" height="138"/>
+  </tile>
+  <tile id="45">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_046"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_046.png" width="50" height="75"/>
+  </tile>
+  <tile id="46">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_047"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_047.png" width="88" height="96"/>
+  </tile>
+  <tile id="47">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_048"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_048.png" width="37" height="38"/>
+  </tile>
+  <tile id="48">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_049"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_049.png" width="64" height="62"/>
+  </tile>
+  <tile id="49">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_050"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_050.png" width="43" height="38"/>
+  </tile>
+  <tile id="50">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_051"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_051.png" width="69" height="78"/>
+  </tile>
+  <tile id="51">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_052"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_052.png" width="30" height="43"/>
+  </tile>
+  <tile id="52">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_053"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_053.png" width="53" height="67"/>
+  </tile>
+  <tile id="53">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_054"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_054.png" width="70" height="53"/>
+  </tile>
+  <tile id="54">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_055"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_055.png" width="21" height="22"/>
+  </tile>
+  <tile id="55">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_056"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_056.png" width="53" height="107"/>
+  </tile>
+  <tile id="56">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_057"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_057.png" width="43" height="34"/>
+  </tile>
+  <tile id="57">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_058"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_058.png" width="38" height="62"/>
+  </tile>
+  <tile id="58">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_059"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_059.png" width="64" height="70"/>
+  </tile>
+  <tile id="59">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_060"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_060.png" width="222" height="251"/>
+  </tile>
+  <tile id="60">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_061"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_061.png" width="131" height="106"/>
+  </tile>
+  <tile id="61">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_062"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_062.png" width="173" height="254"/>
+  </tile>
+  <tile id="62">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_063"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_063.png" width="96" height="258"/>
+  </tile>
+  <tile id="63">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_064"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_064.png" width="59" height="85"/>
+  </tile>
+  <tile id="64">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_065"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_065.png" width="136" height="232"/>
+  </tile>
+  <tile id="65">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_066"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_066.png" width="38" height="46"/>
+  </tile>
+  <tile id="66">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_067"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_067.png" width="138" height="59"/>
+  </tile>
+  <tile id="67">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_068"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_068.png" width="18" height="14"/>
+  </tile>
+  <tile id="68">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_069"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_069.png" width="35" height="56"/>
+  </tile>
+  <tile id="69">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_070"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_070.png" width="16" height="16"/>
+  </tile>
+  <tile id="70">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_071"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_071.png" width="64" height="51"/>
+  </tile>
+  <tile id="71">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_072"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_072.png" width="179" height="146"/>
+  </tile>
+  <tile id="72">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_073"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_073.png" width="67" height="53"/>
+  </tile>
+  <tile id="73">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_074"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_074.png" width="40" height="54"/>
+  </tile>
+  <tile id="74">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_075"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_075.png" width="77" height="58"/>
+  </tile>
+  <tile id="75">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_076"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_076.png" width="27" height="18"/>
+  </tile>
+  <tile id="76">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_077"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_077.png" width="109" height="62"/>
+  </tile>
+  <tile id="77">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_078"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_078.png" width="18" height="14"/>
+  </tile>
+  <tile id="78">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_079"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_079.png" width="83" height="94"/>
+  </tile>
+  <tile id="79">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_080"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_080.png" width="101" height="69"/>
+  </tile>
+  <tile id="80">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_081"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_081.png" width="30" height="22"/>
+  </tile>
+  <tile id="81">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_082"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_082.png" width="29" height="19"/>
+  </tile>
+  <tile id="82">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_083"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_083.png" width="19" height="18"/>
+  </tile>
+  <tile id="83">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_084"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_084.png" width="29" height="18"/>
+  </tile>
+  <tile id="84">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_085"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_085.png" width="32" height="30"/>
+  </tile>
+  <tile id="85">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_086"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_086.png" width="24" height="34"/>
+  </tile>
+  <tile id="86">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_087"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_087.png" width="37" height="42"/>
+  </tile>
+  <tile id="87">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_088"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_088.png" width="72" height="50"/>
+  </tile>
+  <tile id="88">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_089"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_089.png" width="35" height="27"/>
+  </tile>
+  <tile id="89">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_090"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_090.png" width="35" height="42"/>
+  </tile>
+  <tile id="90">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_091"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_091.png" width="18" height="27"/>
+  </tile>
+  <tile id="91">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_092"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_092.png" width="61" height="67"/>
+  </tile>
+  <tile id="92">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_093"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_093.png" width="46" height="50"/>
+  </tile>
+  <tile id="93">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_094"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_094.png" width="70" height="50"/>
+  </tile>
+  <tile id="94">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_095"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_095.png" width="45" height="53"/>
+  </tile>
+  <tile id="95">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_096"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_096.png" width="58" height="107"/>
+  </tile>
+  <tile id="96">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_097"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_097.png" width="61" height="62"/>
+  </tile>
+  <tile id="97">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_098"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_098.png" width="66" height="62"/>
+  </tile>
+  <tile id="98">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_099"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_099.png" width="62" height="70"/>
+  </tile>
+  <tile id="99">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_100"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_100.png" width="13" height="16"/>
+  </tile>
+  <tile id="100">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_101"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_101.png" width="51" height="43"/>
+  </tile>
+  <tile id="101">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_102"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_102.png" width="38" height="34"/>
+  </tile>
+  <tile id="102">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_103"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_103.png" width="18" height="24"/>
+  </tile>
+  <tile id="103">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_104"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_104.png" width="22" height="16"/>
+  </tile>
+  <tile id="104">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_105"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_105.png" width="54" height="46"/>
+  </tile>
+  <tile id="105">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_106"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_106.png" width="21" height="37"/>
+  </tile>
+  <tile id="106">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_107"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_107.png" width="26" height="29"/>
+  </tile>
+  <tile id="107">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_108"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_108.png" width="34" height="30"/>
+  </tile>
+  <tile id="108">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_109"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_109.png" width="75" height="64"/>
+  </tile>
+  <tile id="109">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_110"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_110.png" width="66" height="53"/>
+  </tile>
+  <tile id="110">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_111"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_111.png" width="45" height="56"/>
+  </tile>
+  <tile id="111">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_112"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_112.png" width="38" height="42"/>
+  </tile>
+  <tile id="112">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_113"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_113.png" width="38" height="42"/>
+  </tile>
+  <tile id="113">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_114"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_114.png" width="88" height="53"/>
+  </tile>
+  <tile id="114">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_115"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_115.png" width="75" height="114"/>
+  </tile>
+  <tile id="115">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_116"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_116.png" width="32" height="53"/>
+  </tile>
+  <tile id="116">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_117"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_117.png" width="35" height="35"/>
+  </tile>
+  <tile id="117">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_118"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_118.png" width="67" height="74"/>
+  </tile>
+  <tile id="118">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_119"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_119.png" width="50" height="118"/>
+  </tile>
+  <tile id="119">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_120"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_120.png" width="54" height="50"/>
+  </tile>
+  <tile id="120">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_121"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_121.png" width="67" height="54"/>
+  </tile>
+  <tile id="121">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_122"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_122.png" width="43" height="62"/>
+  </tile>
+  <tile id="122">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_123"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_123.png" width="27" height="22"/>
+  </tile>
+  <tile id="123">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_124"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_124.png" width="32" height="26"/>
+  </tile>
+  <tile id="124">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_125"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_125.png" width="93" height="80"/>
+  </tile>
+  <tile id="125">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_126"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_126.png" width="29" height="56"/>
+  </tile>
+  <tile id="126">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_127"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_127.png" width="59" height="86"/>
+  </tile>
+  <tile id="127">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_128"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_128.png" width="30" height="22"/>
+  </tile>
+  <tile id="128">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_129"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_129.png" width="19" height="13"/>
+  </tile>
+  <tile id="129">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_130"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_130.png" width="93" height="86"/>
+  </tile>
+  <tile id="130">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_131"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_131.png" width="99" height="62"/>
+  </tile>
+  <tile id="131">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_132"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_132.png" width="69" height="40"/>
+  </tile>
+  <tile id="132">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_133"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_133.png" width="280" height="184"/>
+  </tile>
+  <tile id="133">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_134"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_134.png" width="34" height="51"/>
+  </tile>
+  <tile id="134">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_135"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_135.png" width="171" height="154"/>
+  </tile>
+  <tile id="135">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_136"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_136.png" width="59" height="66"/>
+  </tile>
+  <tile id="136">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_137"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_137.png" width="42" height="54"/>
+  </tile>
+  <tile id="137">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_138"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_138.png" width="114" height="88"/>
+  </tile>
+  <tile id="138">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_139"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_139.png" width="34" height="29"/>
+  </tile>
+  <tile id="139">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_140"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_140.png" width="198" height="173"/>
+  </tile>
+  <tile id="140">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_141"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_141.png" width="32" height="32"/>
+  </tile>
+  <tile id="141">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_142"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_142.png" width="203" height="141"/>
+  </tile>
+  <tile id="142">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_143"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_143.png" width="56" height="26"/>
+  </tile>
+  <tile id="143">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_144"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_144.png" width="45" height="30"/>
+  </tile>
+  <tile id="144">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_145"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_145.png" width="35" height="19"/>
+  </tile>
+  <tile id="145">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_146"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_146.png" width="29" height="32"/>
+  </tile>
+  <tile id="146">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_147"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_147.png" width="19" height="24"/>
+  </tile>
+  <tile id="147">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_148"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_148.png" width="59" height="46"/>
+  </tile>
+  <tile id="148">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_149"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_149.png" width="35" height="42"/>
+  </tile>
+  <tile id="149">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_150"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_150.png" width="38" height="34"/>
+  </tile>
+  <tile id="150">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_151"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_151.png" width="136" height="152"/>
+  </tile>
+  <tile id="151">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_152"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_152.png" width="34" height="37"/>
+  </tile>
+  <tile id="152">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_153"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_153.png" width="35" height="26"/>
+  </tile>
+  <tile id="153">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_154"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_154.png" width="83" height="67"/>
+  </tile>
+  <tile id="154">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_155"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_155.png" width="61" height="37"/>
+  </tile>
+  <tile id="155">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="small_156"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_156.png" width="58" height="38"/>
+  </tile>
+  <tile id="156">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_157"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_157.png" width="22" height="16"/>
+  </tile>
+  <tile id="157">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_158"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_158.png" width="91" height="149"/>
+  </tile>
+  <tile id="158">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_159"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_159.png" width="62" height="106"/>
+  </tile>
+  <tile id="159">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_160"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_160.png" width="58" height="64"/>
+  </tile>
+  <tile id="160">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_161"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_161.png" width="80" height="134"/>
+  </tile>
+  <tile id="161">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_162"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_162.png" width="114" height="74"/>
+  </tile>
+  <tile id="162">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_163"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_163.png" width="24" height="22"/>
+  </tile>
+  <tile id="163">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="medium_164"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/medium_164.png" width="75" height="70"/>
+  </tile>
+  <tile id="164">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_165"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_165.png" width="35" height="24"/>
+  </tile>
+  <tile id="165">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_166"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_166.png" width="114" height="163"/>
+  </tile>
+  <tile id="166">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="tiny_167"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/tiny_167.png" width="13" height="18"/>
+  </tile>
+  <tile id="167">
+   <properties>
+    <property name="blocked" type="bool" value="false"/>
+    <property name="name" value="small_168"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/small_168.png" width="40" height="27"/>
+  </tile>
+  <tile id="168">
+   <properties>
+    <property name="blocked" type="bool" value="true"/>
+    <property name="name" value="large_169"/>
+   </properties>
+   <image source="fantasy_maps_tmx/fantasy_maps/5_lava_land/sprites/large_169.png" width="170" height="123"/>
+  </tile>
+ </tileset>
+ <layer id="1" name="Ground" width="56" height="18">
+  <data encoding="csv">
+2,3,1,4,4,2,1,1,1,4,3,1,2,3,3,2,1,3,2,1,3,3,3,3,3,3,3,1,3,4,2,2,2,4,3,1,3,1,3,3,2,4,4,3,4,4,2,2,3,3,1,2,2,4,3,4,
+3,2,2,1,67,2,67,3,2,3,67,3,2,3,1,1,145,3,2,1,3,145,3,3,1,1,3,1,3,3,1,3,3,3,2,4,1,3,2,4,3,2,3,4,2,3,1,3,1,4,2,3,3,3,1,4,
+2,4,2,1,1,1,1,2,2,1,4,2,3,1,1,3,4,2,4,2,2,4,4,4,1,2,4,4,2,4,2,4,2,1,1,3,3,2,2,2,4,3,2,3,1,3,1,4,1,4,4,1,4,2,2,3,
+3,4,3,4,2,3,3,4,4,1,3,2,1,4,2,3,1,2,4,4,4,4,2,1,2,2,1,3,1,4,4,2,1,2,2,3,4,4,1,1,1,1,4,3,2,1,3,1,1,3,3,1,1,4,4,2,
+3,4,2,4,4,1,1,1,3,4,4,4,1,2,3,4,4,1,2,3,2,2,2,3,4,3,3,1,2,1,3,1,1,4,4,1,2,4,3,3,2,2,1,1,3,4,3,4,4,4,2,3,3,3,2,4,
+1,2,7,3,3,2,3,1,1,4,2,3,3,3,2,1,1,1,1,3,1,2,2,4,1,1,2,4,2,3,4,2,4,2,3,3,2,3,4,4,4,3,3,4,4,1,3,2,4,3,4,4,1,2,1,4,
+3,3,5,6,4,2,4,1,2,2,1,3,2,1,2,1,3,1,2,2,1,2,1,3,1,1,3,1,3,2,2,4,2,1,3,1,2,4,2,2,3,4,1,4,2,2,3,4,3,4,3,2,4,1,4,1,
+3,1,8,7,1,2,1,1,2,2,1,4,2,4,4,145,2,2,1,4,3,3,4,1,2,3,3,4,3,1,2,3,1,1,3,4,6,1,2,1,4,2,1,2,1,6,2,3,1,1,1,2,7,8,1,1,
+4,2,6,5,8,7,5,7,7,6,2,4,4,1,3,1,2,4,3,2,2,1,4,4,3,3,4,4,3,2,3,3,1,1,4,6,6,6,8,7,5,5,6,5,6,6,1,3,1,4,2,2,7,7,1,1,
+3,3,6,6,6,6,6,6,6,8,8,8,6,7,5,7,8,6,6,6,8,8,8,8,8,4,145,4,3,3,4,4,1,1,7,7,7,5,6,7,7,8,5,8,8,8,7,6,6,6,6,6,7,6,2,3,
+3,4,1,3,4,2,2,4,4,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,7,6,6,6,6,6,6,6,6,6,5,1,2,2,3,2,4,3,3,2,3,3,5,6,6,5,5,6,5,7,1,1,
+2,2,2,2,1,3,1,1,2,2,3,1,3,4,3,2,4,3,1,2,3,4,1,1,5,6,8,8,6,8,8,8,5,6,7,2,2,1,1,1,1,3,4,1,1,3,2,2,1,1,1,2,4,2,1,3,
+3,3,2,1,1,1,2,1,3,4,3,3,2,3,4,2,4,2,4,1,2,3,4,3,2,3,2,3,3,3,2,4,3,3,3,2,3,1,2,3,2,2,4,1,3,1,1,1,1,2,2,2,3,4,4,2,
+4,4,3,1,3,1,1,2,1,4,1,4,2,4,1,2,3,3,3,2,1,3,3,1,4,2,4,3,4,1,4,2,1,4,4,2,1,1,3,1,2,2,4,4,3,4,3,4,3,4,1,3,4,1,4,4,
+3,2,2,4,3,1,3,1,2,2,4,2,3,4,4,4,1,4,1,4,3,4,3,2,2,3,3,2,3,4,2,4,4,4,3,1,4,3,2,2,1,4,3,2,1,1,2,3,2,3,3,4,2,3,1,1,
+1,4,1,2,2,4,1,2,2,2,1,2,2,2,1,145,3,3,3,4,2,3,1,3,3,1,1,3,1,4,1,2,2,1,4,4,3,1,1,2,4,4,4,1,2,2,1,2,4,4,4,3,4,2,3,3,
+1,3,4,3,3,1,2,2,2,4,2,2,2,1,1,3,1,1,4,1,1,3,3,2,2,1,3,4,3,3,1,1,4,3,2,4,3,2,4,2,2,2,3,1,2,2,4,3,2,2,3,4,4,3,3,1,
+4,4,3,3,2,1,3,4,4,4,1,3,3,1,3,1,2,4,2,4,4,2,1,3,2,2,4,2,2,4,4,3,4,3,3,4,2,1,1,2,1,4,3,3,1,2,3,1,4,4,3,2,3,4,3,4
+</data>
+ </layer>
+ <objectgroup id="2" name="Objects">
+  <object id="1" name="tiny_001" gid="9" x="544" y="51.2" width="16" height="14"/>
+  <object id="2" name="tiny_002" gid="10" x="209.6" y="59.2" width="19" height="22"/>
+  <object id="3" name="small_003" gid="11" x="1057.6" y="62.4" width="38" height="37"/>
+  <object id="4" name="small_004" gid="12" x="326.4" y="64" width="46" height="30"/>
+  <object id="5" name="small_005" gid="13" x="700.8" y="67.2" width="58" height="38"/>
+  <object id="6" name="medium_006" gid="14" x="148.8" y="75.2" width="45" height="46"/>
+  <object id="7" name="medium_007" gid="15" x="548.8" y="75.2" width="88" height="45"/>
+  <object id="8" name="small_008" gid="16" x="14.4" y="76.8" width="37" height="48"/>
+  <object id="9" name="small_009" gid="17" x="710.4" y="84.8" width="29" height="22"/>
+  <object id="10" name="medium_010" gid="18" x="883.2" y="97.6" width="54" height="64"/>
+  <object id="11" name="medium_011" gid="19" x="774.4" y="99.2" width="75" height="70"/>
+  <object id="12" name="medium_012" gid="20" x="942.4" y="100.8" width="101" height="75"/>
+  <object id="13" name="medium_013" gid="21" x="840" y="110.4" width="43" height="74"/>
+  <object id="14" name="small_014" gid="22" x="564.8" y="123.2" width="46" height="46"/>
+  <object id="15" name="tiny_015" gid="23" x="875.2" y="126.4" width="19" height="24"/>
+  <object id="16" name="medium_016" gid="24" x="707.2" y="131.2" width="88" height="69"/>
+  <object id="17" name="medium_017" gid="25" x="1016" y="136" width="62" height="78"/>
+  <object id="18" name="large_018" gid="26" x="372.8" y="139.2" width="112" height="109"/>
+  <object id="19" name="large_019" gid="27" x="601.6" y="144" width="104" height="115"/>
+  <object id="20" name="large_020" gid="28" x="1083.2" y="144" width="80" height="118"/>
+  <object id="21" name="tiny_021" gid="29" x="872" y="153.6" width="11" height="14"/>
+  <object id="22" name="tiny_022" gid="30" x="705.6" y="160" width="18" height="19"/>
+  <object id="23" name="medium_023" gid="31" x="886.4" y="163.2" width="72" height="72"/>
+  <object id="24" name="tiny_024" gid="32" x="686.4" y="164.8" width="13" height="22"/>
+  <object id="25" name="large_025" gid="33" x="1160" y="164.8" width="91" height="139"/>
+  <object id="26" name="small_026" gid="34" x="1016" y="166.4" width="45" height="50"/>
+  <object id="27" name="medium_027" gid="35" x="737.6" y="168" width="64" height="70"/>
+  <object id="28" name="medium_028" gid="36" x="796.8" y="168" width="72" height="67"/>
+  <object id="29" name="large_029" gid="37" x="395.2" y="174.4" width="171" height="123"/>
+  <object id="30" name="medium_030" gid="38" x="1065.6" y="176" width="74" height="62"/>
+  <object id="31" name="large_031" gid="39" x="16" y="177.6" width="136" height="147"/>
+  <object id="32" name="tiny_032" gid="40" x="414.4" y="185.6" width="16" height="14"/>
+  <object id="33" name="large_033" gid="41" x="1465.6" y="185.6" width="184" height="160"/>
+  <object id="34" name="medium_034" gid="42" x="635.2" y="188.8" width="42" height="50"/>
+  <object id="35" name="small_035" gid="43" x="787.2" y="188.8" width="22" height="26"/>
+  <object id="36" name="small_036" gid="44" x="851.2" y="192" width="34" height="37"/>
+  <object id="37" name="medium_037" gid="45" x="555.2" y="193.6" width="80" height="77"/>
+  <object id="38" name="small_038" gid="46" x="892.8" y="193.6" width="50" height="37"/>
+  <object id="39" name="large_039" gid="47" x="1632" y="214.4" width="150" height="189"/>
+  <object id="40" name="tiny_040" gid="48" x="1201.6" y="216" width="16" height="14"/>
+  <object id="41" name="medium_041" gid="49" x="1126.4" y="220.8" width="64" height="80"/>
+  <object id="42" name="small_042" gid="50" x="390.4" y="224" width="43" height="37"/>
+  <object id="43" name="large_043" gid="51" x="126.4" y="235.2" width="109" height="170"/>
+  <object id="44" name="small_044" gid="52" x="521.6" y="235.2" width="46" height="56"/>
+  <object id="45" name="large_045" gid="53" x="945.6" y="236.8" width="80" height="138"/>
+  <object id="46" name="medium_046" gid="54" x="428.8" y="246.4" width="50" height="75"/>
+  <object id="47" name="medium_047" gid="55" x="1028.8" y="248" width="88" height="96"/>
+  <object id="48" name="small_048" gid="56" x="240" y="249.6" width="37" height="38"/>
+  <object id="49" name="medium_049" gid="57" x="576" y="251.2" width="64" height="62"/>
+  <object id="50" name="small_050" gid="58" x="1617.6" y="251.2" width="43" height="38"/>
+  <object id="51" name="medium_051" gid="59" x="1228.8" y="259.2" width="69" height="78"/>
+  <object id="52" name="small_052" gid="60" x="876.8" y="265.6" width="30" height="43"/>
+  <object id="53" name="medium_053" gid="61" x="1729.6" y="265.6" width="53" height="67"/>
+  <object id="54" name="medium_054" gid="62" x="1073.6" y="267.2" width="70" height="53"/>
+  <object id="55" name="tiny_055" gid="63" x="966.4" y="272" width="21" height="22"/>
+  <object id="56" name="medium_056" gid="64" x="14.4" y="273.6" width="53" height="107"/>
+  <object id="57" name="small_057" gid="65" x="539.2" y="273.6" width="43" height="34"/>
+  <object id="58" name="medium_058" gid="66" x="1273.6" y="273.6" width="38" height="62"/>
+  <object id="59" name="medium_059" gid="67" x="1156.8" y="275.2" width="64" height="70"/>
+  <object id="60" name="large_060" gid="68" x="1200" y="276.8" width="222" height="251"/>
+  <object id="61" name="large_061" gid="69" x="622.4" y="280" width="131" height="106"/>
+  <object id="62" name="large_062" gid="70" x="230.4" y="281.6" width="173" height="254"/>
+  <object id="63" name="large_063" gid="71" x="1417.6" y="283.2" width="96" height="258"/>
+  <object id="64" name="medium_064" gid="72" x="902.4" y="292.8" width="59" height="85"/>
+  <object id="65" name="large_065" gid="73" x="1489.6" y="299.2" width="136" height="232"/>
+  <object id="66" name="small_066" gid="74" x="1620.8" y="300.8" width="38" height="46"/>
+  <object id="67" name="medium_067" gid="75" x="339.2" y="302.4" width="138" height="59"/>
+  <object id="68" name="tiny_068" gid="76" x="963.2" y="305.6" width="18" height="14"/>
+  <object id="69" name="small_069" gid="77" x="1036.8" y="305.6" width="35" height="56"/>
+  <object id="70" name="tiny_070" gid="78" x="128" y="308.8" width="16" height="16"/>
+  <object id="71" name="medium_071" gid="79" x="1494.4" y="308.8" width="64" height="51"/>
+  <object id="72" name="large_072" gid="80" x="734.4" y="315.2" width="179" height="146"/>
+  <object id="73" name="medium_073" gid="81" x="1715.2" y="315.2" width="67" height="53"/>
+  <object id="74" name="small_074" gid="82" x="870.4" y="316.8" width="40" height="54"/>
+  <object id="75" name="medium_075" gid="83" x="44.8" y="336" width="77" height="58"/>
+  <object id="76" name="tiny_076" gid="84" x="835.2" y="337.6" width="27" height="18"/>
+  <object id="77" name="medium_077" gid="85" x="164.8" y="340.8" width="109" height="62"/>
+  <object id="78" name="tiny_078" gid="86" x="880" y="340.8" width="18" height="14"/>
+  <object id="79" name="medium_079" gid="87" x="987.2" y="345.6" width="83" height="94"/>
+  <object id="80" name="medium_080" gid="88" x="892.8" y="347.2" width="101" height="69"/>
+  <object id="81" name="small_081" gid="89" x="1334.4" y="348.8" width="30" height="22"/>
+  <object id="82" name="tiny_082" gid="90" x="1201.6" y="350.4" width="29" height="19"/>
+  <object id="83" name="tiny_083" gid="91" x="286.4" y="363.2" width="19" height="18"/>
+  <object id="84" name="small_084" gid="92" x="318.4" y="363.2" width="29" height="18"/>
+  <object id="85" name="small_085" gid="93" x="720" y="363.2" width="32" height="30"/>
+  <object id="86" name="small_086" gid="94" x="1278.4" y="364.8" width="24" height="34"/>
+  <object id="87" name="small_087" gid="95" x="1411.2" y="366.4" width="37" height="42"/>
+  <object id="88" name="medium_088" gid="96" x="76.8" y="369.6" width="72" height="50"/>
+  <object id="89" name="small_089" gid="97" x="1297.6" y="369.6" width="35" height="27"/>
+  <object id="90" name="small_090" gid="98" x="600" y="371.2" width="35" height="42"/>
+  <object id="91" name="tiny_091" gid="99" x="1209.6" y="376" width="18" height="27"/>
+  <object id="92" name="medium_092" gid="100" x="1721.6" y="376" width="61" height="67"/>
+  <object id="93" name="medium_093" gid="101" x="1235.2" y="379.2" width="46" height="50"/>
+  <object id="94" name="medium_094" gid="102" x="1342.4" y="387.2" width="70" height="50"/>
+  <object id="95" name="medium_095" gid="103" x="428.8" y="390.4" width="45" height="53"/>
+  <object id="96" name="medium_096" gid="104" x="14.4" y="392" width="58" height="107"/>
+  <object id="97" name="medium_097" gid="105" x="352" y="392" width="61" height="62"/>
+  <object id="98" name="medium_098" gid="106" x="646.4" y="392" width="66" height="62"/>
+  <object id="99" name="medium_099" gid="107" x="528" y="393.6" width="62" height="70"/>
+  <object id="100" name="tiny_100" gid="108" x="1220.8" y="393.6" width="13" height="16"/>
+  <object id="101" name="small_101" gid="109" x="1416" y="395.2" width="51" height="43"/>
+  <object id="102" name="small_102" gid="110" x="310.4" y="403.2" width="38" height="34"/>
+  <object id="103" name="tiny_103" gid="111" x="457.6" y="414.4" width="18" height="24"/>
+  <object id="104" name="tiny_104" gid="112" x="896" y="416" width="22" height="16"/>
+  <object id="105" name="medium_105" gid="113" x="1691.2" y="416" width="54" height="46"/>
+  <object id="106" name="small_106" gid="114" x="515.2" y="417.6" width="21" height="37"/>
+  <object id="107" name="small_107" gid="115" x="1374.4" y="419.2" width="26" height="29"/>
+  <object id="108" name="small_108" gid="116" x="1403.2" y="419.2" width="34" height="30"/>
+  <object id="109" name="medium_109" gid="117" x="1600" y="419.2" width="75" height="64"/>
+  <object id="110" name="medium_110" gid="118" x="390.4" y="424" width="66" height="53"/>
+  <object id="111" name="medium_111" gid="119" x="716.8" y="427.2" width="45" height="56"/>
+  <object id="112" name="small_112" gid="120" x="756.8" y="428.8" width="38" height="42"/>
+  <object id="113" name="small_113" gid="121" x="1036.8" y="440" width="38" height="42"/>
+  <object id="114" name="medium_114" gid="122" x="636.8" y="441.6" width="88" height="53"/>
+  <object id="115" name="medium_115" gid="123" x="1129.6" y="441.6" width="75" height="114"/>
+  <object id="116" name="small_116" gid="124" x="1196.8" y="444.8" width="32" height="53"/>
+  <object id="117" name="small_117" gid="125" x="1384" y="444.8" width="35" height="35"/>
+  <object id="118" name="medium_118" gid="126" x="572.8" y="446.4" width="67" height="74"/>
+  <object id="119" name="medium_119" gid="127" x="472" y="451.2" width="50" height="118"/>
+  <object id="120" name="small_120" gid="128" x="785.6" y="452.8" width="54" height="50"/>
+  <object id="121" name="medium_121" gid="129" x="828.8" y="459.2" width="67" height="54"/>
+  <object id="122" name="medium_122" gid="130" x="20.8" y="467.2" width="43" height="62"/>
+  <object id="123" name="tiny_123" gid="131" x="508.8" y="467.2" width="27" height="22"/>
+  <object id="124" name="small_124" gid="132" x="1043.2" y="470.4" width="32" height="26"/>
+  <object id="125" name="medium_125" gid="133" x="1075.2" y="473.6" width="93" height="80"/>
+  <object id="126" name="small_126" gid="134" x="744" y="480" width="29" height="56"/>
+  <object id="127" name="medium_127" gid="135" x="332.8" y="486.4" width="59" height="86"/>
+  <object id="128" name="small_128" gid="136" x="1084.8" y="489.6" width="30" height="22"/>
+  <object id="129" name="tiny_129" gid="137" x="1051.2" y="491.2" width="19" height="13"/>
+  <object id="130" name="medium_130" gid="138" x="404.8" y="494.4" width="93" height="86"/>
+  <object id="131" name="medium_131" gid="139" x="776" y="508.8" width="99" height="62"/>
+  <object id="132" name="medium_132" gid="140" x="368" y="512" width="69" height="40"/>
+  <object id="133" name="large_133" gid="141" x="52.8" y="513.6" width="280" height="184"/>
+  <object id="134" name="medium_134" gid="142" x="20.8" y="515.2" width="34" height="51"/>
+  <object id="135" name="large_135" gid="143" x="1228.8" y="523.2" width="171" height="154"/>
+  <object id="136" name="medium_136" gid="144" x="51.2" y="524.8" width="59" height="66"/>
+  <object id="137" name="medium_137" gid="145" x="305.6" y="524.8" width="42" height="54"/>
+  <object id="138" name="large_138" gid="146" x="633.6" y="524.8" width="114" height="88"/>
+  <object id="139" name="small_139" gid="147" x="851.2" y="524.8" width="34" height="29"/>
+  <object id="140" name="large_140" gid="148" x="1433.6" y="528" width="198" height="173"/>
+  <object id="141" name="small_141" gid="149" x="476.8" y="531.2" width="32" height="32"/>
+  <object id="142" name="large_142" gid="150" x="889.6" y="539.2" width="203" height="141"/>
+  <object id="143" name="small_143" gid="151" x="67.2" y="547.2" width="56" height="26"/>
+  <object id="144" name="small_144" gid="152" x="398.4" y="548.8" width="45" height="30"/>
+  <object id="145" name="small_145" gid="153" x="708.8" y="548.8" width="35" height="19"/>
+  <object id="146" name="small_146" gid="154" x="1299.2" y="548.8" width="29" height="32"/>
+  <object id="147" name="tiny_147" gid="155" x="30.4" y="550.4" width="19" height="24"/>
+  <object id="148" name="small_148" gid="156" x="203.2" y="553.6" width="59" height="46"/>
+  <object id="149" name="small_149" gid="157" x="337.6" y="553.6" width="35" height="42"/>
+  <object id="150" name="small_150" gid="158" x="446.4" y="553.6" width="38" height="34"/>
+  <object id="151" name="large_151" gid="159" x="505.6" y="553.6" width="136" height="152"/>
+  <object id="152" name="small_152" gid="160" x="259.2" y="555.2" width="34" height="37"/>
+  <object id="153" name="small_153" gid="161" x="289.6" y="555.2" width="35" height="26"/>
+  <object id="154" name="medium_154" gid="162" x="1083.2" y="555.2" width="83" height="67"/>
+  <object id="155" name="medium_155" gid="163" x="638.4" y="556.8" width="61" height="37"/>
+  <object id="156" name="small_156" gid="164" x="1244.8" y="556.8" width="58" height="38"/>
+  <object id="157" name="tiny_157" gid="165" x="1038.4" y="558.4" width="22" height="16"/>
+  <object id="158" name="large_158" gid="166" x="1145.6" y="558.4" width="91" height="149"/>
+  <object id="159" name="medium_159" gid="167" x="1542.4" y="558.4" width="62" height="106"/>
+  <object id="160" name="medium_160" gid="168" x="1326.4" y="560" width="58" height="64"/>
+  <object id="161" name="large_161" gid="169" x="1601.6" y="560" width="80" height="134"/>
+  <object id="162" name="medium_162" gid="170" x="739.2" y="561.6" width="114" height="74"/>
+  <object id="163" name="tiny_163" gid="171" x="862.4" y="561.6" width="24" height="22"/>
+  <object id="164" name="medium_164" gid="172" x="128" y="563.2" width="75" height="70"/>
+  <object id="165" name="small_165" gid="173" x="915.2" y="566.4" width="35" height="24"/>
+  <object id="166" name="large_166" gid="174" x="1668.8" y="566.4" width="114" height="163"/>
+  <object id="167" name="tiny_167" gid="175" x="320" y="568" width="13" height="18"/>
+  <object id="168" name="small_168" gid="176" x="993.6" y="568" width="40" height="27"/>
+  <object id="169" name="large_169" gid="177" x="1369.6" y="568" width="170" height="123"/>
+ </objectgroup>
+</map>

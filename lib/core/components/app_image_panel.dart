@@ -1,4 +1,3 @@
-import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:flutter/material.dart';
 
 class AppImagePanel extends StatelessWidget {

@@ -105,6 +105,7 @@ class LobbyButtons extends StatelessWidget {
           width: ResponsiveUtils.width(context, 40),
           child: AppImageButton(
             imagePath: AssetPaths.arrowLeft,
+            sfxPath: AssetPaths.sfxToggleLeft,
             onPressed: onLeftPressed,
           ),
         ),
@@ -116,6 +117,7 @@ class LobbyButtons extends StatelessWidget {
           width: ResponsiveUtils.width(context, 40),
           child: AppImageButton(
             imagePath: AssetPaths.arrowRight,
+            sfxPath: AssetPaths.sfxToggleRight,
             onPressed: onRightPressed,
           ),
         ),
