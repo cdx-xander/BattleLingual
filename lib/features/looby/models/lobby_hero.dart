@@ -112,4 +112,13 @@ const List<LobbyHero> defaultLobbyHeroes = [
     defense: 150,
     attack: 210,
   ),
+  LobbyHero(
+    id: 'serphine',
+    name: 'Serphine',
+    gifPath: AssetPaths.heroSeraphineGif,
+    walkSheetPath: AssetPaths.heroSeraphineWalkSheet,
+    health: 920,
+    defense: 150,
+    attack: 210,
+  ),
 ];

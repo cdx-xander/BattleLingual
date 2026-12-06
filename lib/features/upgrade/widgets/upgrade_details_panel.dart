@@ -203,10 +203,11 @@ class UpgradeDetailsPanel extends StatelessWidget {
                         color: AppColors.textPrimary,
                       ),
                       SizedBox(width: ResponsiveUtils.width(context, 8)),
-                      Icon(
-                        Icons.monetization_on_rounded,
-                        color: AppColors.accentGold,
-                        size: ResponsiveUtils.scale(context, 16),
+                      Image.asset(
+                        AssetPaths.coinIcon,
+                        width: ResponsiveUtils.scale(context, 17),
+                        height: ResponsiveUtils.scale(context, 17),
+                        fit: BoxFit.contain,
                       ),
                       SizedBox(width: ResponsiveUtils.width(context, 4)),
                       AppText(

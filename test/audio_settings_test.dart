@@ -5,6 +5,7 @@ import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/features/gameplay/data/map_paths_data.dart';
 import 'package:battlelingual/features/gameplay/screens/gameplay_screen.dart';
+import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:battlelingual/features/library/screens/library_screen.dart';
 import 'package:battlelingual/features/looby/screens/lobby_screen.dart';
 import 'package:battlelingual/features/settings/widgets/settings_modal.dart';
@@ -129,10 +130,10 @@ void main() {
     expect(find.byType(SettingsModal), findsOneWidget);
     expect(find.byType(LobbyScreen), findsOneWidget);
 
-    // In Lobby, only audio settings are shown (no Restart/Library/Lobby buttons).
-    expect(find.text('RESTART'), findsNothing);
-    expect(find.text('LIBRARY'), findsNothing);
-    expect(find.text('LOBBY'), findsNothing);
+    // In Lobby, only audio settings are shown (no Restart/Library/Lobby asset buttons).
+    expect(find.byKey(const ValueKey('settings_restart_btn')), findsNothing);
+    expect(find.byKey(const ValueKey('settings_library_btn')), findsNothing);
+    expect(find.byKey(const ValueKey('settings_lobby_btn')), findsNothing);
 
     // Uncheck Town Theme in SettingsModal so loop skips it.
     final checkboxes = find.byType(Checkbox);
@@ -160,7 +161,7 @@ void main() {
   });
 
   testWidgets(
-      'Gameplay uses Forest Ambience and in-game Settings modal has audio + Restart, Library, and Lobby buttons',
+      'Gameplay uses Forest Ambience and in-game Settings shows only Ambience/SFX, session info, asset buttons, and opens selected Library topic',
       (WidgetTester tester) async {
     const screenSize = Size(874, 402);
     tester.view.physicalSize = screenSize;
@@ -170,18 +171,28 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    final testMap = battleMapConfigs.first;
     await tester.pumpWidget(
       MaterialApp(
         routes: {
           AppRoutes.library: (_) => const LibraryScreen(),
         },
-        home: GameplayScreen(fixedMap: battleMapConfigs.first),
+        home: GameplayScreen(
+          topic: LibraryCategory.animals,
+          fixedMap: testMap,
+        ),
       ),
     );
 
     await tester.runAsync(() async {
       final context = tester.element(find.byType(GameplayScreen));
       await precacheImage(const AssetImage(AssetPaths.settingsButton), context);
+      await precacheImage(const AssetImage(AssetPaths.retryButton), context);
+      await precacheImage(const AssetImage(AssetPaths.libraryButton), context);
+      await precacheImage(const AssetImage(AssetPaths.lobbyButton), context);
+      await precacheImage(const AssetImage(AssetPaths.coinIcon), context);
+      await precacheImage(const AssetImage(AssetPaths.gemIcon), context);
+      await precacheImage(const AssetImage(AssetPaths.expIcon), context);
       for (int i = 0; i < 40; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
         if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
@@ -206,16 +217,50 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.byType(SettingsModal), findsOneWidget);
-    expect(find.text('RESTART'), findsOneWidget);
-    expect(find.text('LIBRARY'), findsOneWidget);
-    expect(find.text('LOBBY'), findsOneWidget);
 
-    // Tapping LIBRARY opens LibraryScreen cleanly.
-    await tester.tap(find.text('LIBRARY'));
+    // In-game settings show Game Ambience and SFX only (not Lobby Music / 3-track loop).
+    expect(find.text('Game Ambience'), findsOneWidget);
+    expect(find.text('Sound Effects (SFX)'), findsOneWidget);
+    expect(find.text('Lobby Music'), findsNothing);
+    expect(find.text('LOBBY MUSIC LOOP'), findsNothing);
+    expect(find.text('New Sunrise'), findsNothing);
+    expect(find.text('Town Theme'), findsNothing);
+    expect(find.text('Tad Unexplored'), findsNothing);
+
+    // Session info shows Map Name, Selected Topic, Monsters Killed, and Completion Reward.
+    expect(find.text(testMap.displayName), findsOneWidget);
+    expect(
+      find.text(
+        '${LibraryCategory.animals.label} (${LibraryCategory.animals.spanishTitle})',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('0 / 5'), findsOneWidget);
+    expect(find.text('+590'), findsOneWidget);
+    expect(find.text('+40'), findsOneWidget);
+    expect(find.text('+300 EXP'), findsOneWidget);
+    expect(imageByAsset(AssetPaths.coinIcon), findsOneWidget);
+    expect(imageByAsset(AssetPaths.gemIcon), findsOneWidget);
+    expect(imageByAsset(AssetPaths.expIcon), findsOneWidget);
+
+    // Uses image button assets for Restart, Library, and Lobby.
+    expect(find.byKey(const ValueKey('settings_restart_btn')), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings_library_btn')), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings_lobby_btn')), findsOneWidget);
+
+    // Tapping Library asset button opens LibraryScreen pre-selected to Animals!
+    await tester.tap(find.byKey(const ValueKey('settings_library_btn')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
     expect(find.byType(LibraryScreen), findsOneWidget);
+    final libraryWidget =
+        tester.widget<LibraryScreen>(find.byType(LibraryScreen));
+    expect(libraryWidget.initialCategory, LibraryCategory.animals);
+    final firstAnimalWord = defaultSpanishLibraryWords.firstWhere(
+      (item) => item.category == LibraryCategory.animals,
+    );
+    expect(find.text(firstAnimalWord.spanish), findsAtLeastNWidgets(1));
 
     // Popping everything disposes GameplayScreen and resumes Lobby music.
     await tester.pumpWidget(const SizedBox.shrink());

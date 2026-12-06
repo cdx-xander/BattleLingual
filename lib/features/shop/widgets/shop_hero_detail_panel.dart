@@ -349,10 +349,11 @@ class ShopHeroDetailPanel extends StatelessWidget {
                               color: AppColors.textPrimary,
                             ),
                             SizedBox(width: ResponsiveUtils.width(context, 6)),
-                            Icon(
-                              Icons.diamond_rounded,
-                              color: AppColors.highlightCyan,
-                              size: ResponsiveUtils.scale(context, 15),
+                            Image.asset(
+                              AssetPaths.gemIcon,
+                              width: ResponsiveUtils.scale(context, 16),
+                              height: ResponsiveUtils.scale(context, 16),
+                              fit: BoxFit.contain,
                             ),
                             SizedBox(width: ResponsiveUtils.width(context, 4)),
                             AppText(

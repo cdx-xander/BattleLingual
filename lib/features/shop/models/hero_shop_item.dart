@@ -117,7 +117,7 @@ const List<HeroShopItem> defaultHeroShopItems = [
     rarity: HeroRarity.common,
     description:
         'A brave knight who never backs down. A reliable hero for any adventure.',
-    imagePath: AssetPaths.heroAldric,
+    imagePath: AssetPaths.heroAldricGif,
     health: 850,
     defense: 120,
     damage: 180,
@@ -133,7 +133,7 @@ const List<HeroShopItem> defaultHeroShopItems = [
     rarity: HeroRarity.rare,
     description:
         'A gifted arcane scholar who channels starlight into devastating spells.',
-    imagePath: AssetPaths.heroLyra,
+    imagePath: AssetPaths.heroLyraGif,
     health: 680,
     defense: 90,
     damage: 240,
@@ -149,7 +149,7 @@ const List<HeroShopItem> defaultHeroShopItems = [
     rarity: HeroRarity.epic,
     description:
         'A crimson vanguard whose blazing resolve shields allies in battle.',
-    imagePath: AssetPaths.heroRaven,
+    imagePath: AssetPaths.heroRavenGif,
     health: 920,
     defense: 150,
     damage: 210,
@@ -165,7 +165,7 @@ const List<HeroShopItem> defaultHeroShopItems = [
     rarity: HeroRarity.rare,
     description:
         'An ancient sage mastering frost incantations and battle tactics.',
-    imagePath: AssetPaths.heroDarius,
+    imagePath: AssetPaths.heroDariusGif,
     health: 720,
     defense: 105,
     damage: 225,
@@ -181,7 +181,7 @@ const List<HeroShopItem> defaultHeroShopItems = [
     rarity: HeroRarity.epic,
     description:
         'A swift elven ranger whose arrows strike true from across the field.',
-    imagePath: AssetPaths.heroElara,
+    imagePath: AssetPaths.heroElaraGif,
     health: 740,
     defense: 95,
     damage: 260,
@@ -197,7 +197,7 @@ const List<HeroShopItem> defaultHeroShopItems = [
     rarity: HeroRarity.legendary,
     description:
         'A wandering monk who channels sacred wind into relentless strikes.',
-    imagePath: AssetPaths.heroRyo,
+    imagePath: AssetPaths.heroRyoGif,
     health: 980,
     defense: 145,
     damage: 290,
@@ -213,7 +213,7 @@ const List<HeroShopItem> defaultHeroShopItems = [
     rarity: HeroRarity.legendary,
     description:
         'A radiant paladin sworn to protect realms with celestial light.',
-    imagePath: AssetPaths.heroSeraphine,
+    imagePath: AssetPaths.heroSeraphineGif,
     health: 1050,
     defense: 170,
     damage: 275,

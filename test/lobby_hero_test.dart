@@ -147,13 +147,14 @@ void main() {
     expect(find.text('Lv. 2'), findsOneWidget);
     expect(find.text('Health  885'), findsOneWidget);
 
-    // Cycle forward through all remaining registered heroes (Darius -> Elara -> Lyra -> Ryo -> Scarlet -> Aldric).
+    // Cycle forward through all remaining registered heroes (Darius -> Elara -> Lyra -> Ryo -> Scarlet -> Serphine -> Aldric).
     for (final expected in [
       ('Darius', AssetPaths.heroDariusGif),
       ('Elara', AssetPaths.heroElaraGif),
       ('Lyra', AssetPaths.heroLyraGif),
       ('Ryo', AssetPaths.heroRyoGif),
       ('Scarlet', AssetPaths.heroRavenGif),
+      ('Serphine', AssetPaths.heroSeraphineGif),
       ('Aldric', AssetPaths.heroAldricGif),
     ]) {
       await tester.tap(rightArrow);

@@ -1,5 +1,6 @@
 import 'package:battlelingual/core/components/app_image_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
+import 'package:battlelingual/core/components/app_reward_strip.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
@@ -15,6 +16,8 @@ class GameplayEndOverlay extends StatelessWidget {
   final int correctAnswers;
   final int wrongAnswers;
   final int coinsEarned;
+  final int gemsEarned;
+  final int expEarned;
   final VoidCallback onRetryPressed;
   final VoidCallback onLobbyPressed;
 
@@ -28,6 +31,8 @@ class GameplayEndOverlay extends StatelessWidget {
     required this.correctAnswers,
     required this.wrongAnswers,
     required this.coinsEarned,
+    this.gemsEarned = 0,
+    this.expEarned = 0,
     required this.onRetryPressed,
     required this.onLobbyPressed,
   });
@@ -47,17 +52,17 @@ class GameplayEndOverlay extends StatelessWidget {
                   isVictory
                       ? AssetPaths.victoryBanner
                       : AssetPaths.defeatBanner,
-                  height: ResponsiveUtils.height(context, 92),
+                  height: ResponsiveUtils.height(context, 80),
                   fit: BoxFit.contain,
                 ),
-                SizedBox(height: ResponsiveUtils.height(context, 8)),
+                SizedBox(height: ResponsiveUtils.height(context, 6)),
                 AppPaintedPanel(
                   cornerLength: ResponsiveUtils.scale(context, 16),
                   borderWidth: ResponsiveUtils.scale(context, 3),
                   padding: ResponsiveUtils.paddingSymmetric(
                     context,
                     horizontal: 18,
-                    vertical: 14,
+                    vertical: 12,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -72,7 +77,7 @@ class GameplayEndOverlay extends StatelessWidget {
                             ? AppColors.accentGold
                             : AppColors.error,
                       ),
-                      SizedBox(height: ResponsiveUtils.height(context, 10)),
+                      SizedBox(height: ResponsiveUtils.height(context, 8)),
                       _summaryRow(context, 'Topic', topicName),
                       _summaryRow(
                         context,
@@ -84,24 +89,58 @@ class GameplayEndOverlay extends StatelessWidget {
                         'Answers',
                         '$correctAnswers Correct  •  $wrongAnswers Wrong',
                       ),
-                      _summaryRow(
-                        context,
-                        'Coins Earned',
-                        '+$coinsEarned',
-                        valueColor: AppColors.accentGold,
+                      SizedBox(height: ResponsiveUtils.height(context, 8)),
+                      AppPaintedPanel(
+                        cornerLength: ResponsiveUtils.scale(context, 9),
+                        borderWidth: ResponsiveUtils.scale(context, 1.5),
+                        backgroundColors: const [
+                          AppColors.backgroundDark,
+                          AppColors.buttonBlueDark,
+                        ],
+                        shadowBlur: 2,
+                        shadowOffset: const Offset(0, 1.5),
+                        padding: ResponsiveUtils.paddingSymmetric(
+                          context,
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppText(
+                              text: isVictory
+                                  ? 'VICTORY REWARDS'
+                                  : 'DEFEAT REWARDS EARNED',
+                              fontSize: ResponsiveUtils.fontSize(context, 9.5),
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.9,
+                              color: isVictory
+                                  ? AppColors.accentGold
+                                  : AppColors.highlightCyan,
+                            ),
+                            SizedBox(height: ResponsiveUtils.height(context, 4)),
+                            AppRewardStrip(
+                              coins: coinsEarned,
+                              gems: gemsEarned,
+                              exp: expEarned,
+                              iconSize: 17,
+                              fontSize: 12.5,
+                            ),
+                          ],
+                        ),
                       ),
-                      SizedBox(height: ResponsiveUtils.height(context, 14)),
+                      SizedBox(height: ResponsiveUtils.height(context, 12)),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           AppImageButton(
                             imagePath: AssetPaths.retryButton,
-                            height: ResponsiveUtils.height(context, 42),
+                            height: ResponsiveUtils.height(context, 40),
                             onPressed: onRetryPressed,
                           ),
                           AppImageButton(
                             imagePath: AssetPaths.lobbyButton,
-                            height: ResponsiveUtils.height(context, 42),
+                            height: ResponsiveUtils.height(context, 40),
                             onPressed: onLobbyPressed,
                           ),
                         ],

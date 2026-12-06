@@ -3,7 +3,6 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:battlelingual/app/routes/app_routes.dart';
-import 'package:battlelingual/core/components/app_back_button.dart';
 import 'package:battlelingual/core/components/app_image_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
@@ -20,6 +19,7 @@ import 'package:battlelingual/features/gameplay/widgets/battle_map_canvas.dart';
 import 'package:battlelingual/features/gameplay/widgets/gameplay_controls.dart';
 import 'package:battlelingual/features/gameplay/widgets/gameplay_end_overlay.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
+import 'package:battlelingual/features/library/screens/library_screen.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/settings/widgets/settings_modal.dart';
 import 'package:flutter/material.dart';
@@ -92,6 +92,8 @@ class _GameplayScreenState extends State<GameplayScreen>
   int _correctAnswers = 0;
   int _wrongAnswers = 0;
   int _coinsEarned = 0;
+  int _gemsEarned = 0;
+  int _expEarned = 0;
 
   @override
   void initState() {
@@ -157,6 +159,8 @@ class _GameplayScreenState extends State<GameplayScreen>
         _correctAnswers = 0;
         _wrongAnswers = 0;
         _coinsEarned = 0;
+        _gemsEarned = 0;
+        _expEarned = 0;
         _lastElapsed = Duration.zero;
       });
 
@@ -404,6 +408,8 @@ class _GameplayScreenState extends State<GameplayScreen>
         _isVictory = true;
         _buttonDirection = null;
         _coinsEarned += 200;
+        _gemsEarned += 20;
+        _expEarned += 100;
       }
     }
   }
@@ -458,11 +464,14 @@ class _GameplayScreenState extends State<GameplayScreen>
         if (_heroHp <= 0) {
           _isDefeat = true;
           _activeMonster = null;
+          _expEarned += _correctAnswers * 5;
           return;
         }
 
         if (!monster.isAlive) {
           _coinsEarned += monster.isBoss ? 150 : 60;
+          _gemsEarned += monster.isBoss ? 8 : 3;
+          _expEarned += monster.isBoss ? 80 : 30;
           _activeMonster = null;
         } else {
           // Pick a fresh Spanish word for the next exchange.
@@ -533,12 +542,37 @@ class _GameplayScreenState extends State<GameplayScreen>
       _buttonDirection = null;
       _heldKeys.clear();
     });
+    var openLibrary = false;
+    final defeatedCount = _monsters.where((m) => !m.isAlive).length;
+    final totalSessionReward = _monsters.fold<int>(
+      200,
+      (sum, m) => sum + (m.isBoss ? 150 : 60),
+    );
+    final totalSessionGems = _monsters.fold<int>(
+      20,
+      (sum, m) => sum + (m.isBoss ? 8 : 3),
+    );
+    final totalSessionExp = _monsters.fold<int>(
+      100,
+      (sum, m) => sum + (m.isBoss ? 80 : 30),
+    );
     await showSettingsModal(
       context,
       inGame: true,
+      mapName: _map?.config.displayName ?? 'Unknown Map',
+      topicName: widget.topic.label,
+      topicSpanishTitle: widget.topic.spanishTitle,
+      monstersDefeated: defeatedCount,
+      totalMonsters: _monsters.length,
+      coinsEarned: _coinsEarned,
+      gemsEarned: _gemsEarned,
+      expEarned: _expEarned,
+      totalSessionReward: totalSessionReward,
+      totalSessionGems: totalSessionGems,
+      totalSessionExp: totalSessionExp,
       onRestartPressed: _retryBattle,
       onLibraryPressed: () {
-        Navigator.pushNamed(context, AppRoutes.library);
+        openLibrary = true;
       },
       onLobbyPressed: () {
         Navigator.of(context).popUntil(
@@ -546,6 +580,13 @@ class _GameplayScreenState extends State<GameplayScreen>
         );
       },
     );
+    if (openLibrary && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => LibraryScreen(initialCategory: widget.topic),
+        ),
+      );
+    }
     if (mounted) {
       setState(() {
         _isPaused = false;
@@ -743,6 +784,8 @@ class _GameplayScreenState extends State<GameplayScreen>
                 correctAnswers: _correctAnswers,
                 wrongAnswers: _wrongAnswers,
                 coinsEarned: _coinsEarned,
+                gemsEarned: _gemsEarned,
+                expEarned: _expEarned,
                 onRetryPressed: _retryBattle,
                 onLobbyPressed: () {
                   Navigator.of(context).popUntil((route) => route.isFirst || route.settings.name == '/lobby');

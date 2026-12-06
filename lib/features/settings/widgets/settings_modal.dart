@@ -1,5 +1,7 @@
+import 'package:battlelingual/core/components/app_image_button.dart';
 import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
+import 'package:battlelingual/core/components/app_reward_strip.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
@@ -9,12 +11,24 @@ import 'package:flutter/material.dart';
 
 /// Opens the Settings modal window.
 ///
-/// In the Lobby (`inGame: false`), shows only audio settings and the looping
-/// lobby track selector. In Gameplay (`inGame: true`), also shows Restart,
-/// Library, and Lobby buttons.
+/// In the Lobby (`inGame: false`), shows audio controls and the looping lobby
+/// track selector. In Gameplay (`inGame: true`), shows only Game Ambience and
+/// SFX controls, current battle session details, and asset action buttons for
+/// Restart, Library, and Lobby.
 Future<void> showSettingsModal(
   BuildContext context, {
   bool inGame = false,
+  String? mapName,
+  String? topicName,
+  String? topicSpanishTitle,
+  int monstersDefeated = 0,
+  int totalMonsters = 0,
+  int coinsEarned = 0,
+  int gemsEarned = 0,
+  int expEarned = 0,
+  int totalSessionReward = 0,
+  int totalSessionGems = 0,
+  int totalSessionExp = 0,
   VoidCallback? onRestartPressed,
   VoidCallback? onLibraryPressed,
   VoidCallback? onLobbyPressed,
@@ -26,6 +40,17 @@ Future<void> showSettingsModal(
     builder: (dialogContext) {
       return SettingsModal(
         inGame: inGame,
+        mapName: mapName,
+        topicName: topicName,
+        topicSpanishTitle: topicSpanishTitle,
+        monstersDefeated: monstersDefeated,
+        totalMonsters: totalMonsters,
+        coinsEarned: coinsEarned,
+        gemsEarned: gemsEarned,
+        expEarned: expEarned,
+        totalSessionReward: totalSessionReward,
+        totalSessionGems: totalSessionGems,
+        totalSessionExp: totalSessionExp,
         onRestartPressed: onRestartPressed,
         onLibraryPressed: onLibraryPressed,
         onLobbyPressed: onLobbyPressed,
@@ -36,6 +61,17 @@ Future<void> showSettingsModal(
 
 class SettingsModal extends StatelessWidget {
   final bool inGame;
+  final String? mapName;
+  final String? topicName;
+  final String? topicSpanishTitle;
+  final int monstersDefeated;
+  final int totalMonsters;
+  final int coinsEarned;
+  final int gemsEarned;
+  final int expEarned;
+  final int totalSessionReward;
+  final int totalSessionGems;
+  final int totalSessionExp;
   final VoidCallback? onRestartPressed;
   final VoidCallback? onLibraryPressed;
   final VoidCallback? onLobbyPressed;
@@ -43,6 +79,17 @@ class SettingsModal extends StatelessWidget {
   const SettingsModal({
     super.key,
     this.inGame = false,
+    this.mapName,
+    this.topicName,
+    this.topicSpanishTitle,
+    this.monstersDefeated = 0,
+    this.totalMonsters = 0,
+    this.coinsEarned = 0,
+    this.gemsEarned = 0,
+    this.expEarned = 0,
+    this.totalSessionReward = 0,
+    this.totalSessionGems = 0,
+    this.totalSessionExp = 0,
     this.onRestartPressed,
     this.onLibraryPressed,
     this.onLobbyPressed,
@@ -115,205 +162,149 @@ class SettingsModal extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // LEFT: SFX, LOBBY BGM, GAME AMBIENCE
+                      // LEFT: AUDIO CONTROLS
                       SizedBox(
-                        width: ResponsiveUtils.width(context, 330),
+                        width: ResponsiveUtils.width(context, 326),
                         child: SingleChildScrollView(
                           child: Column(
-                            children: [
-                              _AudioControlCard(
-                                icon: Icons.touch_app_rounded,
-                                title: 'Sound Effects (SFX)',
-                                subtitle: 'Button clicks & hero switches',
-                                enabled: audio.sfxEnabled,
-                                volume: audio.sfxVolume,
-                                onToggle: (value) {
-                                  audio.setSfxEnabled(value);
-                                  if (value) audio.playSelect();
-                                },
-                                onVolumeChanged: audio.setSfxVolume,
-                              ),
-                              SizedBox(
-                                height: ResponsiveUtils.height(context, 6),
-                              ),
-                              _AudioControlCard(
-                                icon: Icons.music_note_rounded,
-                                title: 'Lobby Music',
-                                subtitle: 'Looping lobby soundtrack',
-                                enabled: audio.bgmEnabled,
-                                volume: audio.bgmVolume,
-                                onToggle: (value) {
-                                  audio.playSelect();
-                                  audio.setBgmEnabled(value);
-                                },
-                                onVolumeChanged: audio.setBgmVolume,
-                              ),
-                              SizedBox(
-                                height: ResponsiveUtils.height(context, 6),
-                              ),
-                              _AudioControlCard(
-                                icon: Icons.forest_rounded,
-                                title: 'Game Ambience',
-                                subtitle: 'Forest Ambience in battle',
-                                enabled: audio.gameplayAmbienceEnabled,
-                                volume: audio.gameplayAmbienceVolume,
-                                onToggle: (value) {
-                                  audio.playSelect();
-                                  audio.setGameplayAmbienceEnabled(value);
-                                },
-                                onVolumeChanged: audio.setGameplayAmbienceVolume,
-                              ),
-                            ],
+                            children: inGame
+                                ? [
+                                    _AudioControlCard(
+                                      icon: Icons.forest_rounded,
+                                      title: 'Game Ambience',
+                                      subtitle: 'Forest Ambience in battle',
+                                      enabled: audio.gameplayAmbienceEnabled,
+                                      volume: audio.gameplayAmbienceVolume,
+                                      onToggle: (value) {
+                                        audio.playSelect();
+                                        audio.setGameplayAmbienceEnabled(value);
+                                      },
+                                      onVolumeChanged:
+                                          audio.setGameplayAmbienceVolume,
+                                    ),
+                                    SizedBox(
+                                      height: ResponsiveUtils.height(context, 8),
+                                    ),
+                                    _AudioControlCard(
+                                      icon: Icons.touch_app_rounded,
+                                      title: 'Sound Effects (SFX)',
+                                      subtitle: 'Button clicks & battle SFX',
+                                      enabled: audio.sfxEnabled,
+                                      volume: audio.sfxVolume,
+                                      onToggle: (value) {
+                                        audio.setSfxEnabled(value);
+                                        if (value) audio.playSelect();
+                                      },
+                                      onVolumeChanged: audio.setSfxVolume,
+                                    ),
+                                  ]
+                                : [
+                                    _AudioControlCard(
+                                      icon: Icons.touch_app_rounded,
+                                      title: 'Sound Effects (SFX)',
+                                      subtitle: 'Button clicks & hero switches',
+                                      enabled: audio.sfxEnabled,
+                                      volume: audio.sfxVolume,
+                                      onToggle: (value) {
+                                        audio.setSfxEnabled(value);
+                                        if (value) audio.playSelect();
+                                      },
+                                      onVolumeChanged: audio.setSfxVolume,
+                                    ),
+                                    SizedBox(
+                                      height: ResponsiveUtils.height(context, 6),
+                                    ),
+                                    _AudioControlCard(
+                                      icon: Icons.music_note_rounded,
+                                      title: 'Lobby Music',
+                                      subtitle: 'Looping lobby soundtrack',
+                                      enabled: audio.bgmEnabled,
+                                      volume: audio.bgmVolume,
+                                      onToggle: (value) {
+                                        audio.playSelect();
+                                        audio.setBgmEnabled(value);
+                                      },
+                                      onVolumeChanged: audio.setBgmVolume,
+                                    ),
+                                    SizedBox(
+                                      height: ResponsiveUtils.height(context, 6),
+                                    ),
+                                    _AudioControlCard(
+                                      icon: Icons.forest_rounded,
+                                      title: 'Game Ambience',
+                                      subtitle: 'Forest Ambience in battle',
+                                      enabled: audio.gameplayAmbienceEnabled,
+                                      volume: audio.gameplayAmbienceVolume,
+                                      onToggle: (value) {
+                                        audio.playSelect();
+                                        audio.setGameplayAmbienceEnabled(value);
+                                      },
+                                      onVolumeChanged:
+                                          audio.setGameplayAmbienceVolume,
+                                    ),
+                                  ],
                           ),
                         ),
                       ),
 
                       SizedBox(width: ResponsiveUtils.width(context, 10)),
 
-                      // RIGHT: LOBBY MUSIC LOOP PLAYLIST
+                      // RIGHT: CURRENT BATTLE INFO (IN-GAME) OR LOBBY TRACKS (LOBBY)
                       Expanded(
-                        child: AppPaintedPanel(
-                          cornerLength: ResponsiveUtils.scale(context, 12),
-                          borderWidth: ResponsiveUtils.scale(context, 2),
-                          backgroundColors: const [
-                            AppColors.backgroundDark,
-                            AppColors.buttonBlueDark,
-                          ],
-                          shadowBlur: 3,
-                          shadowOffset: const Offset(0, 2),
-                          padding: ResponsiveUtils.paddingAll(context, 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.queue_music_rounded,
-                                    color: AppColors.accentGold,
-                                    size: ResponsiveUtils.scale(context, 16),
-                                  ),
-                                  SizedBox(
-                                    width: ResponsiveUtils.width(context, 6),
-                                  ),
-                                  Expanded(
-                                    child: AppText(
-                                      text: 'LOBBY MUSIC LOOP',
-                                      fontSize:
-                                          ResponsiveUtils.fontSize(context, 12),
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.accentGold,
-                                    ),
-                                  ),
-                                  AppText(
-                                    text:
-                                        '${audio.enabledLobbyTracks.length}/${AudioService.lobbyTracks.length}',
-                                    fontSize:
-                                        ResponsiveUtils.fontSize(context, 10),
-                                    color: AppColors.highlightCyan,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ],
-                              ),
-                              SizedBox(
-                                height: ResponsiveUtils.height(context, 3),
-                              ),
-                              AppText(
-                                text:
-                                    'Uncheck a song to skip it in the loop, or tap Play.',
-                                fontSize:
-                                    ResponsiveUtils.fontSize(context, 9),
-                                color: AppColors.textPrimary
-                                    .withValues(alpha: 0.8),
-                              ),
-                              SizedBox(
-                                height: ResponsiveUtils.height(context, 6),
-                              ),
-                              Expanded(
-                                child: ListView.separated(
-                                  itemCount: AudioService.lobbyTracks.length,
-                                  separatorBuilder: (_, _) => SizedBox(
-                                    height: ResponsiveUtils.height(context, 5),
-                                  ),
-                                  itemBuilder: (context, index) {
-                                    final track =
-                                        AudioService.lobbyTracks[index];
-                                    final isChecked =
-                                        audio.isTrackEnabled(track.id);
-                                    final isCurrent =
-                                        audio.currentLobbyTrackId == track.id &&
-                                            audio.bgmEnabled &&
-                                            isChecked;
-
-                                    return _LobbyTrackTile(
-                                      track: track,
-                                      isChecked: isChecked,
-                                      isCurrent: isCurrent,
-                                      onCheckedChanged: (val) {
-                                        audio.playSelect();
-                                        audio.setTrackEnabled(
-                                          track.id,
-                                          val ?? false,
-                                        );
-                                      },
-                                      onSelectPressed: () =>
-                                          audio.selectLobbyTrack(track.id),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        child: inGame
+                            ? _CurrentBattleInfoPanel(
+                                mapName: mapName ?? 'Battle Map',
+                                topicName: topicName ?? 'Vocabulary',
+                                topicSpanishTitle: topicSpanishTitle,
+                                monstersDefeated: monstersDefeated,
+                                totalMonsters: totalMonsters,
+                                coinsEarned: coinsEarned,
+                                gemsEarned: gemsEarned,
+                                expEarned: expEarned,
+                                totalSessionReward: totalSessionReward,
+                                totalSessionGems: totalSessionGems,
+                                totalSessionExp: totalSessionExp,
+                              )
+                            : _LobbyMusicLoopPanel(audio: audio),
                       ),
                     ],
                   ),
                 ),
 
-                // IN-GAME ACTION BUTTONS (RESTART, LIBRARY, LOBBY)
+                // IN-GAME ASSET ACTION BUTTONS (RESTART, LIBRARY, LOBBY)
                 if (inGame) ...[
-                  SizedBox(height: ResponsiveUtils.height(context, 8)),
+                  SizedBox(height: ResponsiveUtils.height(context, 10)),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: _InGameActionButton(
-                          icon: Icons.refresh_rounded,
-                          label: 'RESTART',
-                          backgroundColors:
-                              AppColors.paintedGoldBackgroundColor,
-                          textColor: AppColors.textOnParchment,
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            onRestartPressed?.call();
-                          },
-                        ),
+                      AppImageButton(
+                        key: const ValueKey('settings_restart_btn'),
+                        imagePath: AssetPaths.retryButton,
+                        height: ResponsiveUtils.height(context, 42),
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          onRestartPressed?.call();
+                        },
                       ),
-                      SizedBox(width: ResponsiveUtils.width(context, 10)),
-                      Expanded(
-                        child: _InGameActionButton(
-                          icon: Icons.menu_book_rounded,
-                          label: 'LIBRARY',
-                          textColor: AppColors.textPrimary,
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            onLibraryPressed?.call();
-                          },
-                        ),
+                      SizedBox(width: ResponsiveUtils.width(context, 22)),
+                      AppImageButton(
+                        key: const ValueKey('settings_library_btn'),
+                        imagePath: AssetPaths.libraryButton,
+                        height: ResponsiveUtils.height(context, 42),
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          onLibraryPressed?.call();
+                        },
                       ),
-                      SizedBox(width: ResponsiveUtils.width(context, 10)),
-                      Expanded(
-                        child: _InGameActionButton(
-                          icon: Icons.home_rounded,
-                          label: 'LOBBY',
-                          backgroundColors: const [
-                            AppColors.error,
-                            AppColors.backgroundDark,
-                          ],
-                          textColor: AppColors.textPrimary,
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            onLobbyPressed?.call();
-                          },
-                        ),
+                      SizedBox(width: ResponsiveUtils.width(context, 22)),
+                      AppImageButton(
+                        key: const ValueKey('settings_lobby_btn'),
+                        imagePath: AssetPaths.lobbyButton,
+                        height: ResponsiveUtils.height(context, 42),
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          onLobbyPressed?.call();
+                        },
                       ),
                     ],
                   ),
@@ -327,45 +318,287 @@ class SettingsModal extends StatelessWidget {
   }
 }
 
-class _InGameActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final List<Color>? backgroundColors;
-  final Color textColor;
-  final VoidCallback onPressed;
+class _LobbyMusicLoopPanel extends StatelessWidget {
+  final AudioService audio;
 
-  const _InGameActionButton({
-    required this.icon,
-    required this.label,
-    this.backgroundColors,
-    required this.textColor,
-    required this.onPressed,
+  const _LobbyMusicLoopPanel({required this.audio});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPaintedPanel(
+      cornerLength: ResponsiveUtils.scale(context, 12),
+      borderWidth: ResponsiveUtils.scale(context, 2),
+      backgroundColors: const [
+        AppColors.backgroundDark,
+        AppColors.buttonBlueDark,
+      ],
+      shadowBlur: 3,
+      shadowOffset: const Offset(0, 2),
+      padding: ResponsiveUtils.paddingAll(context, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.queue_music_rounded,
+                color: AppColors.accentGold,
+                size: ResponsiveUtils.scale(context, 16),
+              ),
+              SizedBox(width: ResponsiveUtils.width(context, 6)),
+              Expanded(
+                child: AppText(
+                  text: 'LOBBY MUSIC LOOP',
+                  fontSize: ResponsiveUtils.fontSize(context, 12),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.accentGold,
+                ),
+              ),
+              AppText(
+                text:
+                    '${audio.enabledLobbyTracks.length}/${AudioService.lobbyTracks.length}',
+                fontSize: ResponsiveUtils.fontSize(context, 10),
+                color: AppColors.highlightCyan,
+                fontWeight: FontWeight.bold,
+              ),
+            ],
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 3)),
+          AppText(
+            text: 'Uncheck a song to skip it in the loop, or tap Play.',
+            fontSize: ResponsiveUtils.fontSize(context, 9),
+            color: AppColors.textPrimary.withValues(alpha: 0.8),
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 6)),
+          Expanded(
+            child: ListView.separated(
+              itemCount: AudioService.lobbyTracks.length,
+              separatorBuilder: (_, _) =>
+                  SizedBox(height: ResponsiveUtils.height(context, 5)),
+              itemBuilder: (context, index) {
+                final track = AudioService.lobbyTracks[index];
+                final isChecked = audio.isTrackEnabled(track.id);
+                final isCurrent =
+                    audio.currentLobbyTrackId == track.id &&
+                        audio.bgmEnabled &&
+                        isChecked;
+
+                return _LobbyTrackTile(
+                  track: track,
+                  isChecked: isChecked,
+                  isCurrent: isCurrent,
+                  onCheckedChanged: (val) {
+                    audio.playSelect();
+                    audio.setTrackEnabled(track.id, val ?? false);
+                  },
+                  onSelectPressed: () => audio.selectLobbyTrack(track.id),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CurrentBattleInfoPanel extends StatelessWidget {
+  final String mapName;
+  final String topicName;
+  final String? topicSpanishTitle;
+  final int monstersDefeated;
+  final int totalMonsters;
+  final int coinsEarned;
+  final int gemsEarned;
+  final int expEarned;
+  final int totalSessionReward;
+  final int totalSessionGems;
+  final int totalSessionExp;
+
+  const _CurrentBattleInfoPanel({
+    required this.mapName,
+    required this.topicName,
+    this.topicSpanishTitle,
+    required this.monstersDefeated,
+    required this.totalMonsters,
+    required this.coinsEarned,
+    required this.gemsEarned,
+    required this.expEarned,
+    required this.totalSessionReward,
+    required this.totalSessionGems,
+    required this.totalSessionExp,
   });
 
   @override
   Widget build(BuildContext context) {
-    return AppPaintedButton(
-      height: ResponsiveUtils.height(context, 36),
-      cornerLength: ResponsiveUtils.scale(context, 9),
+    final topicDisplay =
+        topicSpanishTitle != null && topicSpanishTitle!.isNotEmpty
+            ? '$topicName ($topicSpanishTitle)'
+            : topicName;
+
+    return AppPaintedPanel(
+      cornerLength: ResponsiveUtils.scale(context, 12),
       borderWidth: ResponsiveUtils.scale(context, 2),
-      padding: EdgeInsets.zero,
-      backgroundColors: backgroundColors,
-      onPressed: onPressed,
+      backgroundColors: const [
+        AppColors.backgroundDark,
+        AppColors.buttonBlueDark,
+      ],
+      shadowBlur: 3,
+      shadowOffset: const Offset(0, 2),
+      padding: ResponsiveUtils.paddingAll(context, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.map_rounded,
+                color: AppColors.accentGold,
+                size: ResponsiveUtils.scale(context, 16),
+              ),
+              SizedBox(width: ResponsiveUtils.width(context, 6)),
+              Expanded(
+                child: AppText(
+                  text: 'CURRENT SESSION',
+                  fontSize: ResponsiveUtils.fontSize(context, 12),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.accentGold,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 6)),
+          _InfoStatRow(
+            icon: Icons.terrain_rounded,
+            label: 'Map',
+            value: mapName,
+            valueColor: AppColors.highlightCyan,
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 5)),
+          _InfoStatRow(
+            icon: Icons.menu_book_rounded,
+            label: 'Topic',
+            value: topicDisplay,
+            valueColor: AppColors.textPrimary,
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 5)),
+          _InfoStatRow(
+            icon: Icons.dangerous_rounded,
+            label: 'Monsters Killed',
+            value: '$monstersDefeated / $totalMonsters',
+            valueColor: AppColors.accentGold,
+          ),
+          const Spacer(),
+          AppPaintedPanel(
+            cornerLength: ResponsiveUtils.scale(context, 8),
+            borderWidth: ResponsiveUtils.scale(context, 1.5),
+            backgroundColors: const [
+              AppColors.buttonBlueMid,
+              AppColors.backgroundDark,
+            ],
+            shadowBlur: 2,
+            shadowOffset: const Offset(0, 1.5),
+            padding: ResponsiveUtils.paddingSymmetric(
+              context,
+              horizontal: 8,
+              vertical: 6,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    AppText(
+                      text: 'Completion Rewards',
+                      fontSize: ResponsiveUtils.fontSize(context, 9.5),
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary.withValues(alpha: 0.88),
+                    ),
+                    SizedBox(width: ResponsiveUtils.width(context, 6)),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: AppText(
+                          text:
+                              'Earned: +$coinsEarned / +$gemsEarned / +$expEarned',
+                          fontSize: ResponsiveUtils.fontSize(context, 8.5),
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.highlightCyan,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: ResponsiveUtils.height(context, 5)),
+                AppRewardStrip(
+                  coins: totalSessionReward,
+                  gems: totalSessionGems,
+                  exp: totalSessionExp,
+                  iconSize: 16,
+                  fontSize: 11.5,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoStatRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _InfoStatRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: ResponsiveUtils.paddingSymmetric(
+        context,
+        horizontal: 8,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundDark.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(ResponsiveUtils.scale(context, 6)),
+        border: Border.all(
+          color: AppColors.buttonGoldDark.withValues(alpha: 0.45),
+        ),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             icon,
-            color: textColor,
-            size: ResponsiveUtils.scale(context, 16),
+            color: AppColors.accentGold,
+            size: ResponsiveUtils.scale(context, 14),
           ),
           SizedBox(width: ResponsiveUtils.width(context, 6)),
           AppText(
-            text: label,
-            fontSize: ResponsiveUtils.fontSize(context, 12),
-            fontWeight: FontWeight.bold,
-            color: textColor,
-            letterSpacing: 0.9,
+            text: '$label:',
+            fontSize: ResponsiveUtils.fontSize(context, 10),
+            color: AppColors.textPrimary.withValues(alpha: 0.78),
+          ),
+          SizedBox(width: ResponsiveUtils.width(context, 6)),
+          Expanded(
+            child: AppText(
+              text: value,
+              textAlign: TextAlign.right,
+              fontSize: ResponsiveUtils.fontSize(context, 10.5),
+              fontWeight: FontWeight.bold,
+              color: valueColor,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ],
       ),

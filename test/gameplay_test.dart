@@ -1,3 +1,4 @@
+import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/features/gameplay/data/map_paths_data.dart';
 import 'package:battlelingual/features/gameplay/screens/gameplay_screen.dart';
@@ -79,7 +80,7 @@ void main() {
   });
 
   testWidgets(
-      'Gameplay enforces path movement, hides D-pad for 4 options near monster, updates HP, and reaches Victory',
+      'Gameplay enforces path movement with joystick, hides joystick for bottom-right single-column options near monster, and updates HP',
       (WidgetTester tester) async {
     const screenSize = Size(874, 402);
     tester.view.physicalSize = screenSize;
@@ -114,64 +115,99 @@ void main() {
 
     // Wait for async TMX + spritesheet loading to complete.
     await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 800));
+      final context = tester.element(find.byType(GameplayScreen));
+      await precacheImage(const AssetImage(AssetPaths.joystick), context);
+      for (int i = 0; i < 50; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      }
     });
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    // D-pad should be visible while exploring.
-    expect(find.byKey(const ValueKey('dir_up')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dir_down')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dir_left')), findsOneWidget);
-    expect(find.byKey(const ValueKey('dir_right')), findsOneWidget);
-
-    // Walk along the ice path until we trigger the first monster encounter!
-    // Ice map starts at (21, 29), goes down to y~33, then right.
-    final downBtn = find.byKey(const ValueKey('dir_down'));
-    final rightBtn = find.byKey(const ValueKey('dir_right'));
-    final upBtn = find.byKey(const ValueKey('dir_up'));
-
-    // Hold down to move down the entrance corridor, then right to trigger Monster 0.
-    for (int i = 0; i < 6; i++) {
-      await tester.press(downBtn);
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(downBtn); // ensure release resets if needed
+    for (int i = 0;
+        i < 30 && find.byKey(const ValueKey('gameplay_joystick')).evaluate().isEmpty;
+        i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
       await tester.pump();
     }
 
-    // Walk toward the first monster by alternating holds along the path.
+    final joystickFinder = find.byKey(const ValueKey('gameplay_joystick'));
+    // Joystick should be visible while exploring.
+    expect(joystickFinder, findsOneWidget);
+
+    // Load ice map path so we walk the exact TMX corridor runs via the virtual joystick.
+    final iceMap = (await tester.runAsync(() => TiledMapLoader.load(iceConfig)))!;
+    final monster0Idx =
+        (iceMap.orderedPath.length * 0.18).round().clamp(2, iceMap.orderedPath.length - 3);
+
     bool encountered = false;
-    for (int step = 0; step < 30 && !encountered; step++) {
-      final gesture = await tester.startGesture(tester.getCenter(rightBtn));
-      await tester.pump(const Duration(milliseconds: 250));
-      await gesture.up();
-      await tester.pump();
-      if (find.textContaining('Translate:').evaluate().isNotEmpty) {
-        encountered = true;
-      }
-    }
-
-    // If first monster is slightly above/below on corridor turn, probe down/up briefly.
-    if (!encountered) {
-      for (final btn in [downBtn, upBtn, rightBtn]) {
-        for (int s = 0; s < 15 && !encountered; s++) {
-          final g = await tester.startGesture(tester.getCenter(btn));
-          await tester.pump(const Duration(milliseconds: 250));
-          await g.up();
-          await tester.pump();
-          if (find.textContaining('Translate:').evaluate().isNotEmpty) {
-            encountered = true;
-          }
+    Future<void> holdJoystickDirection(Offset offset, {required int frames}) async {
+      final center = tester.getCenter(joystickFinder);
+      final gesture = await tester.startGesture(center + offset);
+      for (int s = 0; s < frames && !encountered; s++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (find.textContaining('Translate:').evaluate().isNotEmpty) {
+          encountered = true;
         }
       }
+      await gesture.up();
+      await tester.pump();
+    }
+
+    // Group orderedPath[0..monster0Idx] into straight cardinal runs and walk with the joystick.
+    final List<({int dx, int dy, int count})> runs = [];
+    for (int i = 1; i <= monster0Idx; i++) {
+      final prev = iceMap.orderedPath[i - 1];
+      final curr = iceMap.orderedPath[i];
+      final dx = curr.x - prev.x;
+      final dy = curr.y - prev.y;
+      if (runs.isNotEmpty && runs.last.dx == dx && runs.last.dy == dy) {
+        final last = runs.removeLast();
+        runs.add((dx: dx, dy: dy, count: last.count + 1));
+      } else {
+        runs.add((dx: dx, dy: dy, count: 1));
+      }
+    }
+
+    const pxPer50msFrame = 135.0 * 0.05; // 6.75 px/frame at 135 px/s
+    for (final run in runs) {
+      if (encountered) break;
+      final tileSpan = run.dx != 0 ? iceMap.tileWidth : iceMap.tileHeight;
+      final frames = ((run.count * tileSpan) / pxPer50msFrame).ceil();
+      await holdJoystickDirection(
+        Offset(run.dx * 42.0, run.dy * 42.0),
+        frames: frames,
+      );
     }
 
     expect(encountered, isTrue, reason: 'Approaching monster should trigger quiz');
-    // D-pad vanishes when 4 word options appear!
-    expect(find.byKey(const ValueKey('dir_up')), findsNothing);
+    // Joystick vanishes when 4 word options appear!
+    expect(joystickFinder, findsNothing);
     expect(find.textContaining('Translate:'), findsOneWidget);
 
-    // Pick a wrong answer first to verify hero loses HP, or pick the right answer to defeat monster!
+    // Options panel sits on the bottom-right and lays out the 4 buttons in 1 vertical column.
+    final optionsPanelFinder = find.byKey(const ValueKey('word_options_panel'));
+    expect(optionsPanelFinder, findsOneWidget);
+    final panelRect = tester.getRect(optionsPanelFinder);
+    expect(panelRect.left, greaterThan(500));
+    expect(panelRect.bottom, greaterThan(350));
+
+    final optionButtons = find.descendant(
+      of: optionsPanelFinder,
+      matching: find.byType(AppPaintedButton),
+    );
+    expect(optionButtons, findsNWidgets(4));
+    final firstBtnCenter = tester.getCenter(optionButtons.at(0));
+    double prevY = firstBtnCenter.dy;
+    for (int i = 1; i < 4; i++) {
+      final btnCenter = tester.getCenter(optionButtons.at(i));
+      expect(btnCenter.dx, closeTo(firstBtnCenter.dx, 0.5));
+      expect(btnCenter.dy, greaterThan(prevY));
+      prevY = btnCenter.dy;
+    }
+
+    // Pick a wrong answer first to verify hero loses HP, then pick the right answer.
     final spanishTextWidget = tester.widget<Text>(
       find.byWidgetPredicate(
         (w) =>
@@ -195,8 +231,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pump();
 
-    // Still in combat (D-pad still hidden), now find and tap the RIGHT answer!
-    expect(find.byKey(const ValueKey('dir_up')), findsNothing);
+    // Still in combat (joystick still hidden), now find and tap the RIGHT answer!
+    expect(joystickFinder, findsNothing);
     final nextSpanishWidget = tester.widget<Text>(
       find.byWidgetPredicate(
         (w) =>
@@ -212,8 +248,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pump();
 
-    // Since testHero attack = 500 > monster HP 300, monster is defeated and D-pad returns!
-    expect(find.byKey(const ValueKey('dir_up')), findsOneWidget);
+    // Since testHero attack = 500 > monster HP 300, monster is defeated and joystick returns!
+    expect(joystickFinder, findsOneWidget);
     expect(find.text('Monsters: 1/5'), findsOneWidget);
   });
 }

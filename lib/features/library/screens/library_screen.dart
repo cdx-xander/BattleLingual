@@ -10,7 +10,9 @@ import 'package:battlelingual/features/library/widgets/library_word_list.dart';
 import 'package:flutter/material.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.initialCategory});
+
+  final LibraryCategory? initialCategory;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -21,7 +23,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   late List<LibraryWordItem> _words;
-  LibraryCategory _selectedCategory = LibraryCategory.greetings;
+  late LibraryCategory _selectedCategory;
   late String _selectedWordId;
   String _searchQuery = '';
   bool _isSlowSpeech = false;
@@ -30,6 +32,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedCategory = widget.initialCategory ?? LibraryCategory.greetings;
     _words = List<LibraryWordItem>.from(defaultSpanishLibraryWords);
     _selectedWordId = _words
         .firstWhere((item) => item.category == _selectedCategory)

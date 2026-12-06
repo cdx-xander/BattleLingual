@@ -30,6 +30,9 @@ class AssetPaths {
       'assets/images/ui_elements/upgrade_btn.png';
   static const String libraryButton =
       'assets/images/ui_elements/library_btn.png';
+  static const String coinIcon = 'assets/images/ui_elements/coin.png';
+  static const String gemIcon = 'assets/images/ui_elements/gem.png';
+  static const String expIcon = 'assets/images/ui_elements/exp.png';
   static const String coinPanel = 'assets/images/ui_elements/coin_panel.png';
   static const String gemPanel = 'assets/images/ui_elements/gem_panel.png';
   static const String arrowLeft = 'assets/images/ui_elements/arrow_left.png';
@@ -61,8 +64,7 @@ class AssetPaths {
   static const String heroLyra = 'assets/images/hero/hero_card/Lyra.png';
   static const String heroRaven = 'assets/images/hero/hero_card/Raven.png';
   static const String heroRyo = 'assets/images/hero/hero_card/Ryo.png';
-  static const String heroSeraphine =
-      'assets/images/hero/hero_card/Seraphine.png';
+  static const String heroSeraphine = 'assets/images/hero/hero_card/Seraphine.png';
 
   // HERO STANDING GIFS
 
@@ -78,6 +80,8 @@ class AssetPaths {
       'assets/images/hero/hero_gif/Ryo-standing.gif';
   static const String heroRavenGif =
       'assets/images/hero/hero_gif/Raven-standing.gif';
+  static const String heroSeraphineGif =
+      'assets/images/hero/hero_gif/Seraphine-standing.gif';
 
   // GAMEPLAY SPRITESHEETS
 
@@ -93,6 +97,8 @@ class AssetPaths {
       'assets/images/gameplay/hero_ryo_walk.png';
   static const String heroScarletWalkSheet =
       'assets/images/gameplay/hero_scarlet_walk.png';
+  static const String heroSeraphineWalkSheet =
+      'assets/images/gameplay/hero_Seraphine_walk.png';
   static const String monsterSlimeSheet =
       'assets/images/gameplay/monster_slime.png';
   static const String monsterGoblinSheet =

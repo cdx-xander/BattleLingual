@@ -32,15 +32,18 @@ class GameplayControls extends StatelessWidget {
       return Positioned(
         left: ResponsiveUtils.width(context, 20),
         bottom: ResponsiveUtils.height(context, 14),
-        child: _DirectionalPad(onDirectionChanged: onDirectionChanged),
+        child: _VirtualJoystick(
+          key: const ValueKey('gameplay_joystick'),
+          onDirectionChanged: onDirectionChanged,
+        ),
       );
     }
 
     return Positioned(
-      left: ResponsiveUtils.width(context, 70),
-      right: ResponsiveUtils.width(context, 70),
+      right: ResponsiveUtils.width(context, 14),
       bottom: ResponsiveUtils.height(context, 10),
       child: _WordOptionsBar(
+        key: const ValueKey('word_options_panel'),
         monster: monster,
         selectedOptionIndex: selectedOptionIndex,
         lastAnswerCorrect: lastAnswerCorrect,
@@ -50,136 +53,149 @@ class GameplayControls extends StatelessWidget {
   }
 }
 
-class _DirectionalPad extends StatelessWidget {
+class _VirtualJoystick extends StatefulWidget {
   final ValueChanged<HeroDirection?> onDirectionChanged;
 
-  const _DirectionalPad({required this.onDirectionChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final btnSize = ResponsiveUtils.scale(context, 42);
-    final gap = ResponsiveUtils.scale(context, 4);
-
-    return AppPaintedPanel(
-      cornerLength: ResponsiveUtils.scale(context, 14),
-      borderWidth: ResponsiveUtils.scale(context, 2),
-      backgroundColors: [
-        AppColors.backgroundDark.withValues(alpha: 0.72),
-        AppColors.buttonBlueDark.withValues(alpha: 0.85),
-      ],
-      padding: EdgeInsets.all(ResponsiveUtils.scale(context, 8)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _DirectionButton(
-            key: const ValueKey('dir_up'),
-            icon: Icons.keyboard_arrow_up_rounded,
-            size: btnSize,
-            direction: HeroDirection.up,
-            onDirectionChanged: onDirectionChanged,
-          ),
-          SizedBox(height: gap),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _DirectionButton(
-                key: const ValueKey('dir_left'),
-                icon: Icons.keyboard_arrow_left_rounded,
-                size: btnSize,
-                direction: HeroDirection.left,
-                onDirectionChanged: onDirectionChanged,
-              ),
-              SizedBox(width: gap),
-              SizedBox(
-                width: btnSize,
-                height: btnSize,
-                child: Padding(
-                  padding: EdgeInsets.all(ResponsiveUtils.scale(context, 6)),
-                  child: Image.asset(
-                    AssetPaths.joystick,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-              SizedBox(width: gap),
-              _DirectionButton(
-                key: const ValueKey('dir_right'),
-                icon: Icons.keyboard_arrow_right_rounded,
-                size: btnSize,
-                direction: HeroDirection.right,
-                onDirectionChanged: onDirectionChanged,
-              ),
-            ],
-          ),
-          SizedBox(height: gap),
-          _DirectionButton(
-            key: const ValueKey('dir_down'),
-            icon: Icons.keyboard_arrow_down_rounded,
-            size: btnSize,
-            direction: HeroDirection.down,
-            onDirectionChanged: onDirectionChanged,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DirectionButton extends StatefulWidget {
-  final IconData icon;
-  final double size;
-  final HeroDirection direction;
-  final ValueChanged<HeroDirection?> onDirectionChanged;
-
-  const _DirectionButton({
+  const _VirtualJoystick({
     super.key,
-    required this.icon,
-    required this.size,
-    required this.direction,
     required this.onDirectionChanged,
   });
 
   @override
-  State<_DirectionButton> createState() => _DirectionButtonState();
+  State<_VirtualJoystick> createState() => _VirtualJoystickState();
 }
 
-class _DirectionButtonState extends State<_DirectionButton> {
-  bool _pressed = false;
+class _VirtualJoystickState extends State<_VirtualJoystick> {
+  Offset _knobOffset = Offset.zero;
+  HeroDirection? _activeDirection;
 
-  void _setPressed(bool value) {
-    if (_pressed == value) return;
-    if (value) {
+  void _updateFromLocalPosition(
+    Offset localPosition,
+    double size, {
+    required bool playSfxIfStarting,
+  }) {
+    if (!mounted) return;
+    final center = Offset(size / 2, size / 2);
+    final rawDelta = localPosition - center;
+    final maxRadius = size * 0.28;
+    final deadzone = size * 0.10;
+    final distance = rawDelta.distance;
+
+    final clampedOffset = distance > maxRadius && distance > 0
+        ? rawDelta * (maxRadius / distance)
+        : rawDelta;
+
+    HeroDirection? nextDirection;
+    if (distance >= deadzone) {
+      if (rawDelta.dx.abs() >= rawDelta.dy.abs()) {
+        nextDirection =
+            rawDelta.dx >= 0 ? HeroDirection.right : HeroDirection.left;
+      } else {
+        nextDirection =
+            rawDelta.dy >= 0 ? HeroDirection.down : HeroDirection.up;
+      }
+    }
+
+    if (playSfxIfStarting &&
+        _activeDirection == null &&
+        nextDirection != null) {
       AudioService.instance.playSelect();
     }
-    setState(() => _pressed = value);
-    widget.onDirectionChanged(value ? widget.direction : null);
+
+    final directionChanged = _activeDirection != nextDirection;
+    setState(() {
+      _knobOffset = clampedOffset;
+      _activeDirection = nextDirection;
+    });
+    if (directionChanged) {
+      widget.onDirectionChanged(nextDirection);
+    }
+  }
+
+  void _reset() {
+    if (!mounted) return;
+    final hadDirection = _activeDirection != null;
+    if (_knobOffset != Offset.zero || hadDirection) {
+      setState(() {
+        _knobOffset = Offset.zero;
+        _activeDirection = null;
+      });
+    }
+    if (hadDirection) {
+      widget.onDirectionChanged(null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final outerSize = ResponsiveUtils.scale(context, 134);
+    final knobSize = outerSize * 0.34;
+
     return Listener(
-      onPointerDown: (_) => _setPressed(true),
-      onPointerUp: (_) => _setPressed(false),
-      onPointerCancel: (_) => _setPressed(false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.90 : 1.0,
-        duration: const Duration(milliseconds: 60),
-        child: AppPaintedPanel(
-          width: widget.size,
-          height: widget.size,
-          cornerLength: ResponsiveUtils.scale(context, 8),
-          borderWidth: ResponsiveUtils.scale(context, 2),
-          backgroundColors: _pressed
-              ? AppColors.paintedGoldBackgroundColor
-              : AppColors.paintedBackgroundColor,
-          padding: EdgeInsets.zero,
-          child: Center(
-            child: Icon(
-              widget.icon,
-              size: widget.size * 0.65,
-              color: _pressed ? AppColors.textOnParchment : AppColors.textPrimary,
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) => _updateFromLocalPosition(
+        event.localPosition,
+        outerSize,
+        playSfxIfStarting: true,
+      ),
+      onPointerMove: (event) => _updateFromLocalPosition(
+        event.localPosition,
+        outerSize,
+        playSfxIfStarting: false,
+      ),
+      onPointerUp: (_) => _reset(),
+      onPointerCancel: (_) => _reset(),
+      child: SizedBox(
+        width: outerSize,
+        height: outerSize,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: outerSize * 0.72,
+              height: outerSize * 0.72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.backgroundDark.withValues(alpha: 0.45),
+              ),
             ),
-          ),
+            Image.asset(
+              AssetPaths.joystick,
+              width: outerSize,
+              height: outerSize,
+              fit: BoxFit.contain,
+            ),
+            Transform.translate(
+              offset: _knobOffset,
+              child: Container(
+                width: knobSize,
+                height: knobSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const RadialGradient(
+                    colors: [
+                      AppColors.highlightCyan,
+                      AppColors.buttonBlueLight,
+                      AppColors.buttonBlueDark,
+                    ],
+                  ),
+                  border: Border.all(
+                    color: _activeDirection != null
+                        ? AppColors.accentGold
+                        : AppColors.buttonGoldDark,
+                    width: ResponsiveUtils.scale(context, 2.5),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -193,6 +209,7 @@ class _WordOptionsBar extends StatelessWidget {
   final ValueChanged<int> onOptionSelected;
 
   const _WordOptionsBar({
+    super.key,
     required this.monster,
     required this.selectedOptionIndex,
     required this.lastAnswerCorrect,
@@ -202,54 +219,49 @@ class _WordOptionsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final options = monster.options;
+    final buttonGap = ResponsiveUtils.height(context, 5);
 
     return AppPaintedPanel(
-      cornerLength: ResponsiveUtils.scale(context, 14),
-      borderWidth: ResponsiveUtils.scale(context, 2.5),
+      width: ResponsiveUtils.width(context, 192),
+      cornerLength: ResponsiveUtils.scale(context, 12),
+      borderWidth: ResponsiveUtils.scale(context, 2.2),
       backgroundColors: [
         AppColors.backgroundDark.withValues(alpha: 0.92),
         AppColors.buttonBlueDark.withValues(alpha: 0.95),
       ],
       padding: ResponsiveUtils.paddingSymmetric(
         context,
-        horizontal: 14,
-        vertical: 10,
+        horizontal: 10,
+        vertical: 8,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppText(
-                text: 'Translate: ',
-                fontSize: ResponsiveUtils.fontSize(context, 12.5),
-                color: AppColors.textPrimary,
-              ),
-              AppText(
-                text: monster.currentWord.spanish,
-                fontSize: ResponsiveUtils.fontSize(context, 14.5),
-                fontWeight: FontWeight.bold,
-                color: AppColors.accentGold,
-              ),
-            ],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AppText(
+                  text: 'Translate: ',
+                  fontSize: ResponsiveUtils.fontSize(context, 11),
+                  color: AppColors.textPrimary,
+                ),
+                AppText(
+                  text: monster.currentWord.spanish,
+                  fontSize: ResponsiveUtils.fontSize(context, 12.5),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.accentGold,
+                ),
+              ],
+            ),
           ),
-          SizedBox(height: ResponsiveUtils.height(context, 8)),
-          Row(
-            children: [
-              Expanded(child: _optionButton(context, 0, options[0])),
-              SizedBox(width: ResponsiveUtils.width(context, 10)),
-              Expanded(child: _optionButton(context, 1, options[1])),
-            ],
-          ),
-          SizedBox(height: ResponsiveUtils.height(context, 8)),
-          Row(
-            children: [
-              Expanded(child: _optionButton(context, 2, options[2])),
-              SizedBox(width: ResponsiveUtils.width(context, 10)),
-              Expanded(child: _optionButton(context, 3, options[3])),
-            ],
-          ),
+          SizedBox(height: ResponsiveUtils.height(context, 6)),
+          for (int i = 0; i < options.length; i++) ...[
+            if (i > 0) SizedBox(height: buttonGap),
+            _optionButton(context, i, options[i]),
+          ],
         ],
       ),
     );
@@ -265,9 +277,9 @@ class _WordOptionsBar extends StatelessWidget {
     }
 
     return AppPaintedButton(
-      height: ResponsiveUtils.height(context, 38),
-      cornerLength: ResponsiveUtils.scale(context, 9),
-      borderWidth: ResponsiveUtils.scale(context, 2),
+      height: ResponsiveUtils.height(context, 32),
+      cornerLength: ResponsiveUtils.scale(context, 8),
+      borderWidth: ResponsiveUtils.scale(context, 1.8),
       backgroundColors: bgColors,
       padding: ResponsiveUtils.paddingSymmetric(context, horizontal: 8),
       onPressed:
@@ -276,7 +288,7 @@ class _WordOptionsBar extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: AppText(
           text: text,
-          fontSize: ResponsiveUtils.fontSize(context, 13),
+          fontSize: ResponsiveUtils.fontSize(context, 12),
           fontWeight: FontWeight.bold,
           textAlign: TextAlign.center,
         ),

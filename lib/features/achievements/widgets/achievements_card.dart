@@ -2,6 +2,7 @@ import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
+import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/achievements/models/achievement_item.dart';
 import 'package:flutter/material.dart';
@@ -183,15 +184,13 @@ class AchievementsCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
+                    Image.asset(
                       achievement.rewardType == AchievementRewardType.gems
-                          ? Icons.diamond_rounded
-                          : Icons.monetization_on_rounded,
-                      color:
-                          achievement.rewardType == AchievementRewardType.gems
-                              ? AppColors.highlightCyan
-                              : AppColors.accentGold,
-                      size: ResponsiveUtils.scale(context, 13),
+                          ? AssetPaths.gemIcon
+                          : AssetPaths.coinIcon,
+                      width: ResponsiveUtils.scale(context, 15),
+                      height: ResponsiveUtils.scale(context, 15),
+                      fit: BoxFit.contain,
                     ),
                     SizedBox(width: ResponsiveUtils.width(context, 4)),
                     AppText(

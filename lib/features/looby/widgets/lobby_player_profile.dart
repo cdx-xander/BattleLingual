@@ -58,16 +58,29 @@ class LobbyPlayerProfile extends StatelessWidget {
 
                   // exp text
                   Positioned(
-                    top:ResponsiveUtils.height(context, 20),
-                    left:ResponsiveUtils.width(context, 20),
+                    top: ResponsiveUtils.height(context, 18),
+                    left: ResponsiveUtils.width(context, 20),
                     right: 0,
-                    height: ResponsiveUtils.height(context, 10),
-                    child: AppText(
-                      color: AppColors.accentGold,
-                      text: 'EXP   ${currentExp.toInt()}/${maxExp.toInt()}',
-                      maxLines: 1,
-                      fontSize: ResponsiveUtils.fontSize(context, 10),
-                      
+                    height: ResponsiveUtils.height(context, 13),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          AssetPaths.expIcon,
+                          width: ResponsiveUtils.scale(context, 11),
+                          height: ResponsiveUtils.scale(context, 11),
+                          fit: BoxFit.contain,
+                        ),
+                        SizedBox(width: ResponsiveUtils.width(context, 4)),
+                        Expanded(
+                          child: AppText(
+                            color: AppColors.accentGold,
+                            text: 'EXP ${currentExp.toInt()}/${maxExp.toInt()}',
+                            maxLines: 1,
+                            fontSize: ResponsiveUtils.fontSize(context, 9.5),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
             
