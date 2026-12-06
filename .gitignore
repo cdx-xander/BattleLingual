@@ -1,0 +1,22 @@
+
+# Flutter generated files
+.dart_tool/
+.flutter-plugins-dependencies
+.packages
+.pub/
+build/
+
+# Android generated files
+android/.gradle/
+android/build/
+
+# iOS generated files
+ios/Flutter/ephemeral/
+
+# IDE
+.idea/
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
