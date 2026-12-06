@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_svg: ^2.4.0
   flutter_tts: ^4.2.5
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -66,6 +67,19 @@ flutter:
     - assets/images/ui_elements/
     - assets/images/hero/hero_card/
     - assets/images/hero/hero_gif/
+    - assets/images/gameplay/
+    - assets/map/autumn_map/
+    - assets/map/autumn_map/sprites/
+    - assets/map/desert_map/
+    - assets/map/desert_map/sprites/
+    - assets/map/grassland_map/
+    - assets/map/grassland_map/sprites/
+    - assets/map/ice_map/
+    - assets/map/ice_map/sprites/
+    - assets/map/swamp_map/
+    - assets/map/swamp_map/sprites/
+    - assets/audio/music/
+    - assets/audio/sfx/
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

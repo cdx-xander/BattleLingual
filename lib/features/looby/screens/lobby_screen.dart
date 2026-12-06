@@ -1,8 +1,11 @@
 import 'package:battlelingual/app/routes/app_routes.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
+import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
+import 'package:battlelingual/features/gameplay/screens/topic_selection_screen.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/looby/widgets/lobby_background.dart';
+import 'package:battlelingual/features/settings/widgets/settings_modal.dart';
 import 'package:battlelingual/features/upgrade/models/upgrade_result.dart';
 import 'package:battlelingual/features/upgrade/screens/upgrade_screen.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +33,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   void initState() {
     super.initState();
     _heroes = List<LobbyHero>.from(defaultLobbyHeroes);
+    AudioService.instance.startLobbyMusic();
   }
 
   @override
@@ -161,7 +165,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
           // BUTTONS
           LobbyButtons(
             onSettingsPressed: () {
-              // TODO: Navigate to settings
+              showSettingsModal(context);
             },
             onShopPressed: () {
               Navigator.pushNamed(context, AppRoutes.shop);
@@ -174,7 +178,14 @@ class _LobbyScreenState extends State<LobbyScreen> {
             },
             onUpgradePressed: _openUpgradeScreen,
             onPlayPressed: () {
-              // TODO: Navigate to battle
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => TopicSelectionScreen(
+                    hero: _heroes[_currentHeroIndex],
+                  ),
+                ),
+              );
             },
             onLeftPressed: _previousHero,
             onRightPressed: _nextHero,
