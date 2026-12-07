@@ -65,7 +65,6 @@ flutter:
     - assets/images/backgrounds/
     - assets/images/icons/
     - assets/images/ui_elements/
-    - assets/images/hero/hero_card/
     - assets/images/hero/hero_gif/
     - assets/images/gameplay/
     - assets/map/autumn_map/

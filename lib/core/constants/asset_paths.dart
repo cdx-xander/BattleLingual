@@ -59,46 +59,27 @@ class AssetPaths {
   // HERO CARDS
 
   static const String heroAldric = 'assets/images/hero/hero_card/Aldric.png';
-  static const String heroDarius = 'assets/images/hero/hero_card/Darius.png';
-  static const String heroElara = 'assets/images/hero/hero_card/Elara.png';
-  static const String heroLyra = 'assets/images/hero/hero_card/Lyra.png';
   static const String heroRaven = 'assets/images/hero/hero_card/Raven.png';
   static const String heroRyo = 'assets/images/hero/hero_card/Ryo.png';
-  static const String heroSeraphine = 'assets/images/hero/hero_card/Seraphine.png';
 
   // HERO STANDING GIFS
 
   static const String heroAldricGif =
       'assets/images/hero/hero_gif/Aldric-standing.gif';
-  static const String heroDariusGif =
-      'assets/images/hero/hero_gif/Darius-standing.gif';
-  static const String heroElaraGif =
-      'assets/images/hero/hero_gif/Elara-standing.gif';
-  static const String heroLyraGif =
-      'assets/images/hero/hero_gif/Lyra-standing.gif';
   static const String heroRyoGif =
       'assets/images/hero/hero_gif/Ryo-standing.gif';
   static const String heroRavenGif =
       'assets/images/hero/hero_gif/Raven-standing.gif';
-  static const String heroSeraphineGif =
-      'assets/images/hero/hero_gif/Seraphine-standing.gif';
-
-  // GAMEPLAY SPRITESHEETS
-
+ 
+  // GAMEPLAY SPRITESHEETS  HERO
   static const String heroAldricWalkSheet =
       'assets/images/gameplay/hero_aldric_walk.png';
-  static const String heroDariusWalkSheet =
-      'assets/images/gameplay/hero_darius_walk.png';
-  static const String heroElaraWalkSheet =
-      'assets/images/gameplay/hero_elara_walk.png';
-  static const String heroLyraWalkSheet =
-      'assets/images/gameplay/hero_lyra_walk.png';
   static const String heroRyoWalkSheet =
       'assets/images/gameplay/hero_ryo_walk.png';
-  static const String heroScarletWalkSheet =
-      'assets/images/gameplay/hero_scarlet_walk.png';
-  static const String heroSeraphineWalkSheet =
-      'assets/images/gameplay/hero_Seraphine_walk.png';
+  static const String heroRavenWalkSheet =
+      'assets/images/gameplay/hero_raven_walk.png';
+
+   // GAMEPLAY SPRITESHEET Monsters
   static const String monsterSlimeSheet =
       'assets/images/gameplay/monster_slime.png';
   static const String monsterGoblinSheet =
@@ -112,8 +93,7 @@ class AssetPaths {
 
   static const String autumnMapTmx = 'assets/map/autumn_map/autumn_map.tmx';
   static const String desertMapTmx = 'assets/map/desert_map/desert_map.tmx';
-  static const String grasslandMapTmx =
-      'assets/map/grassland_map/grassland_map.tmx';
+  static const String grasslandMapTmx = 'assets/map/grassland_map/grassland_map.tmx';
   static const String iceMapTmx = 'assets/map/ice_map/ice_map.tmx';
   static const String swampMapTmx = 'assets/map/swamp_map/swamp_map.tmx';
 
