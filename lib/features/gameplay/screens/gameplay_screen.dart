@@ -9,6 +9,7 @@ import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/services/audio_service.dart';
+import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/gameplay/data/map_paths_data.dart';
 import 'package:battlelingual/features/gameplay/models/battle_monster.dart';
@@ -44,9 +45,9 @@ class GameplayScreen extends StatefulWidget {
 class _GameplayScreenState extends State<GameplayScreen>
     with SingleTickerProviderStateMixin {
   static const double _moveSpeedPxPerSec = 135.0;
-  static const double _monsterTriggerRadius = 64.0;
-  static const double _goalTriggerRadius = 38.0;
-  static const double _zoom = 1.65;
+  static const double _monsterTriggerRadius = 90.0;
+  static const double _goalTriggerRadius = 42.0;
+  static const double _zoom = 1.18;
 
   final Random _random = Random();
   final FocusNode _focusNode = FocusNode();
@@ -95,8 +96,11 @@ class _GameplayScreenState extends State<GameplayScreen>
   bool _isPaused = false;
   bool _isVictory = false;
   bool _isDefeat = false;
+  bool _outcomeRecorded = false;
   int _correctAnswers = 0;
   int _wrongAnswers = 0;
+  int _currentStreak = 0;
+  int _bestRunStreak = 0;
   int _coinsEarned = 0;
   int _gemsEarned = 0;
   int _expEarned = 0;
@@ -146,7 +150,7 @@ class _GameplayScreenState extends State<GameplayScreen>
         AssetPaths.bossMonsterDefeatedSheet: results[7] as ui.Image,
       };
 
-      final startCenter = loadedMap.tileCenter(loadedMap.config.startTile);
+      final startCenter = loadedMap.corridorCenter(loadedMap.config.startTile);
       final monsters = _spawnMonstersAlongPath(loadedMap);
 
       setState(() {
@@ -171,8 +175,11 @@ class _GameplayScreenState extends State<GameplayScreen>
         _floatingTexts.clear();
         _isVictory = false;
         _isDefeat = false;
+        _outcomeRecorded = false;
         _correctAnswers = 0;
         _wrongAnswers = 0;
+        _currentStreak = 0;
+        _bestRunStreak = 0;
         _coinsEarned = 0;
         _gemsEarned = 0;
         _expEarned = 0;
@@ -248,7 +255,7 @@ class _GameplayScreenState extends State<GameplayScreen>
           .round()
           .clamp(2, path.length - 3);
       final tile = path[idx];
-      final center = map.tileCenter(tile);
+      final center = map.corridorCenter(tile);
       final word = shuffledWords[i % shuffledWords.length];
       final spec = specs[i];
 
@@ -476,7 +483,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     }
 
     // Gentle corner assist toward tile center when turning into a perpendicular corridor.
-    const nudge = 2.0;
+    const nudge = 3.5;
     if (dy != 0) {
       if (_isFootprintOnPath(map, x + nudge, targetY)) {
         return Offset(x + nudge, targetY);
@@ -498,7 +505,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   }
 
   bool _isFootprintOnPath(LoadedBattleMap map, double cx, double cy) {
-    const r = 6.0;
+    const r = 11.0;
     return map.isWalkablePixel(cx, cy) &&
         map.isWalkablePixel(cx - r, cy - r) &&
         map.isWalkablePixel(cx + r, cy - r) &&
@@ -523,7 +530,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     }
 
     if (_monsters.every((m) => !m.isAlive)) {
-      final goal = map.tileCenter(map.config.endTile);
+      final goal = map.corridorCenter(map.config.endTile);
       final distToGoal = hypot(goal.dx - _heroX, goal.dy - _heroY);
       if (distToGoal <= _goalTriggerRadius) {
         _isVictory = true;
@@ -533,6 +540,7 @@ class _GameplayScreenState extends State<GameplayScreen>
         _coinsEarned += 200;
         _gemsEarned += 20;
         _expEarned += 100;
+        _persistBattleOutcome(map, isVictory: true);
       }
     }
   }
@@ -573,6 +581,10 @@ class _GameplayScreenState extends State<GameplayScreen>
 
       if (isCorrect) {
         _correctAnswers++;
+        _currentStreak++;
+        if (_currentStreak > _bestRunStreak) {
+          _bestRunStreak = _currentStreak;
+        }
         _heroAnimState = HeroAnimState.attack;
         _heroAttackElapsed = 0;
         _heroFrame = 0;
@@ -604,6 +616,7 @@ class _GameplayScreenState extends State<GameplayScreen>
         );
       } else {
         _wrongAnswers++;
+        _currentStreak = 0;
         _projectiles.add(
           _ActiveProjectile(
             kind: ProjectileKind.monsterPaper,
@@ -645,6 +658,10 @@ class _GameplayScreenState extends State<GameplayScreen>
           _isDefeat = true;
           _activeMonster = null;
           _expEarned += _correctAnswers * 5;
+          final map = _map;
+          if (map != null) {
+            _persistBattleOutcome(map, isVictory: false);
+          }
           return;
         }
 
@@ -674,6 +691,33 @@ class _GameplayScreenState extends State<GameplayScreen>
       _loadError = null;
     });
     _initBattle();
+  }
+
+  void _persistBattleOutcome(
+    LoadedBattleMap map, {
+    required bool isVictory,
+  }) {
+    if (_outcomeRecorded) return;
+    _outcomeRecorded = true;
+    final defeatedCount = _monsters.where((m) => !m.isAlive).length;
+    unawaited(
+      GameStateService.instance.recordBattleOutcome(
+        mapId: map.config.id,
+        mapName: map.config.displayName,
+        topicId: widget.topic.name,
+        topicLabel: widget.topic.label,
+        heroId: widget.hero.id,
+        isVictory: isVictory,
+        monstersDefeated: defeatedCount,
+        totalMonsters: _monsters.length,
+        correctAnswers: _correctAnswers,
+        wrongAnswers: _wrongAnswers,
+        maxStreak: _bestRunStreak,
+        coinsEarned: _coinsEarned,
+        gemsEarned: _gemsEarned,
+        expEarned: _expEarned,
+      ),
+    );
   }
 
   void _handleDirectionButton(HeroDirection? dir) {

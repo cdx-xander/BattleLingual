@@ -1,4 +1,5 @@
 import 'package:battlelingual/core/constants/app_colors.dart';
+import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/achievements/models/achievement_item.dart';
 import 'package:battlelingual/features/achievements/widgets/achievements_background.dart';
@@ -16,17 +17,28 @@ class AchievementsScreen extends StatefulWidget {
 }
 
 class _AchievementsScreenState extends State<AchievementsScreen> {
-  late List<AchievementItem> _achievements;
+  final GameStateService _state = GameStateService.instance;
   AchievementCategory _selectedCategory = AchievementCategory.all;
-
-  int _coins = 12500;
-  int _gems = 1500;
 
   @override
   void initState() {
     super.initState();
-    _achievements = List<AchievementItem>.from(defaultAchievements);
+    _state.addListener(_onStateChanged);
   }
+
+  @override
+  void dispose() {
+    _state.removeListener(_onStateChanged);
+    super.dispose();
+  }
+
+  void _onStateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  List<AchievementItem> get _achievements => _state.achievements;
+  int get _coins => _state.coins;
+  int get _gems => _state.gems;
 
   List<AchievementItem> get _filteredAchievements {
     if (_selectedCategory == AchievementCategory.all) {
@@ -43,67 +55,26 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   int get _claimableCount =>
       _achievements.where((item) => item.canClaim).length;
 
-  void _claimAchievement(AchievementItem target) {
+  Future<void> _claimAchievement(AchievementItem target) async {
     if (!target.canClaim) return;
-
-    setState(() {
-      if (target.rewardType == AchievementRewardType.coins) {
-        _coins += target.rewardAmount;
-      } else {
-        _gems += target.rewardAmount;
-      }
-
-      _achievements = _achievements
-          .map(
-            (item) =>
-                item.id == target.id ? item.copyWith(isClaimed: true) : item,
-          )
-          .toList();
-    });
-
-    final unit =
-        target.rewardType == AchievementRewardType.gems ? 'gems' : 'coins';
-    _showFeedback(
-      'Claimed +${target.rewardAmount} $unit from ${target.title}!',
-    );
+    final res = await _state.claimAchievement(target.id);
+    if (!mounted) return;
+    _showFeedback(res.message, backgroundColor: res.success ? AppColors.success : AppColors.error);
   }
 
-  void _claimAll() {
-    final claimable = _achievements.where((item) => item.canClaim).toList();
-    if (claimable.isEmpty) return;
-
-    int addedCoins = 0;
-    int addedGems = 0;
-
-    for (final item in claimable) {
-      if (item.rewardType == AchievementRewardType.coins) {
-        addedCoins += item.rewardAmount;
-      } else {
-        addedGems += item.rewardAmount;
-      }
-    }
-
-    setState(() {
-      _coins += addedCoins;
-      _gems += addedGems;
-      _achievements = _achievements
-          .map((item) => item.canClaim ? item.copyWith(isClaimed: true) : item)
-          .toList();
-    });
-
-    final parts = <String>[];
-    if (addedCoins > 0) parts.add('+$addedCoins coins');
-    if (addedGems > 0) parts.add('+$addedGems gems');
-    _showFeedback('Claimed ${parts.join(' and ')}!');
+  Future<void> _claimAll() async {
+    final res = await _state.claimAllAchievements();
+    if (!mounted) return;
+    _showFeedback(res.message, backgroundColor: res.success ? AppColors.success : AppColors.error);
   }
 
-  void _showFeedback(String message) {
+  void _showFeedback(String message, {Color backgroundColor = AppColors.success}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: AppColors.success,
+          backgroundColor: backgroundColor,
           duration: const Duration(seconds: 2),
         ),
       );

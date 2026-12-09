@@ -1,4 +1,5 @@
 import 'package:battlelingual/core/constants/app_colors.dart';
+import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
 import 'package:battlelingual/features/shop/widgets/shop_background.dart';
@@ -16,26 +17,37 @@ class ShopScreen extends StatefulWidget {
 }
 
 class _ShopScreenState extends State<ShopScreen> {
-  late List<HeroShopItem> _heroes;
+  final GameStateService _state = GameStateService.instance;
   HeroShopFilter _selectedFilter = HeroShopFilter.all;
   late String _selectedHeroId;
-  late String _equippedHeroId;
-
-  final int _coins = 12500;
-  int _gems = 1500;
 
   @override
   void initState() {
     super.initState();
-    _heroes = List<HeroShopItem>.from(defaultHeroShopItems);
-    _selectedHeroId = _heroes.first.id;
-    _equippedHeroId = _heroes
+    _state.addListener(_onStateChanged);
+    final heroes = _state.shopHeroes;
+    _selectedHeroId = heroes
         .firstWhere(
-          (hero) => hero.isOwned,
-          orElse: () => _heroes.first,
+          (hero) => !hero.isOwned,
+          orElse: () => heroes.first,
         )
         .id;
   }
+
+  @override
+  void dispose() {
+    _state.removeListener(_onStateChanged);
+    super.dispose();
+  }
+
+  void _onStateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  List<HeroShopItem> get _heroes => _state.shopHeroes;
+  int get _coins => _state.coins;
+  int get _gems => _state.gems;
+  String get _equippedHeroId => _state.equippedHeroId;
 
   List<HeroShopItem> get _filteredHeroes {
     switch (_selectedFilter) {
@@ -66,31 +78,21 @@ class _ShopScreenState extends State<ShopScreen> {
     });
   }
 
-  void _onHeroActionPressed(HeroShopItem hero) {
+  Future<void> _onHeroActionPressed(HeroShopItem hero) async {
     if (hero.isOwned) {
       if (_equippedHeroId == hero.id) return;
-      setState(() => _equippedHeroId = hero.id);
+      await _state.equipHero(hero.id);
+      if (!mounted) return;
       _showFeedback('${hero.name} selected!', AppColors.success);
       return;
     }
 
-    if (_gems < hero.price) {
-      _showFeedback(
-        'Not enough gems to unlock ${hero.name}.',
-        AppColors.error,
-      );
-      return;
-    }
-
-    setState(() {
-      _gems -= hero.price;
-      _heroes = _heroes
-          .map((item) =>
-              item.id == hero.id ? item.copyWith(isOwned: true) : item)
-          .toList();
-      _equippedHeroId = hero.id;
-    });
-    _showFeedback('${hero.name} unlocked!', AppColors.success);
+    final result = await _state.unlockHero(hero.id);
+    if (!mounted) return;
+    _showFeedback(
+      result.message,
+      result.success ? AppColors.success : AppColors.error,
+    );
   }
 
   void _showFeedback(String message, Color backgroundColor) {

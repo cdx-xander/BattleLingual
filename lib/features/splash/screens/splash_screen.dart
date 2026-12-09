@@ -1,4 +1,5 @@
 import 'package:battlelingual/app/routes/app_routes.dart';
+import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:flutter/material.dart';
 
@@ -19,31 +20,31 @@ class _SplashScreenState extends State<SplashScreen> {
 
   final List<String> loadingMessages = [
     'Loading game resources...',
-    'Preparing characters...',
-    'Loading battle arenas...',
-    'Preparing challenges...',
+    'Initializing local save database...',
+    'Checking offline profile & sync state...',
+    'Preparing battle arenas...',
     'Ready to play!',
   ];
 
   @override
   void initState() {
     super.initState();
-    _loadMockApp();
+    _loadApp();
   }
 
-  Future<void> _loadMockApp() async {
+  Future<void> _loadApp() async {
+    final initFuture = GameStateService.instance.initialize();
     for (int i = 0; i < loadingMessages.length; i++) {
-      await Future.delayed(const Duration(milliseconds: 600));
-
+      await Future.delayed(const Duration(milliseconds: 350));
       if (!mounted) return;
-
       setState(() {
         loadingProgress = (i + 1) / loadingMessages.length;
         loadingStatus = loadingMessages[i];
       });
     }
 
-    await Future.delayed(const Duration(milliseconds: 500));
+    await initFuture;
+    await Future.delayed(const Duration(milliseconds: 250));
 
     if (!mounted) return;
 
@@ -51,7 +52,10 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _navigateAfterLoading() {
-    Navigator.pushReplacementNamed(context, AppRoutes.signIn);
+    final nextRoute = GameStateService.instance.isSignedIn
+        ? AppRoutes.lobby
+        : AppRoutes.signIn;
+    Navigator.pushReplacementNamed(context, nextRoute);
   }
 
   @override

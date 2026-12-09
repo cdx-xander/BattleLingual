@@ -1,4 +1,7 @@
 
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
@@ -6,13 +9,17 @@ import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:flutter/material.dart';
 
-
 class LobbyPlayerProfile extends StatelessWidget {
-
   final String username;
   final String profileImage;
   final double currentExp;
   final double maxExp;
+  final int level;
+  final Uint8List? avatarBytes;
+  final String? avatarPath;
+  final int unreadNotifications;
+  final bool? isOnline;
+  final VoidCallback? onTap;
 
   const LobbyPlayerProfile({
     super.key,
@@ -20,15 +27,47 @@ class LobbyPlayerProfile extends StatelessWidget {
     this.profileImage = AssetPaths.profileImage,
     this.currentExp = 100,
     this.maxExp = 300,
+    this.level = 1,
+    this.avatarBytes,
+    this.avatarPath,
+    this.unreadNotifications = 0,
+    this.isOnline,
+    this.onTap,
   });
+
+  Widget _buildAvatarImage() {
+    if (avatarBytes != null && avatarBytes!.isNotEmpty) {
+      return Image.memory(
+        avatarBytes!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) =>
+            Image.asset(profileImage, fit: BoxFit.cover),
+      );
+    }
+    if (avatarPath != null && avatarPath!.isNotEmpty) {
+      final file = File(avatarPath!);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) =>
+              Image.asset(profileImage, fit: BoxFit.cover),
+        );
+      }
+    }
+    return Image.asset(
+      profileImage,
+      fit: BoxFit.cover,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    final content = Stack(
       children: [
         Positioned(
-          top:0,
-          bottom:0,
+          top: 0,
+          bottom: 0,
           left: ResponsiveUtils.width(context, 40),
           right: 0,
           child: Padding(
@@ -38,23 +77,34 @@ class LobbyPlayerProfile extends StatelessWidget {
               borderWidth: ResponsiveUtils.width(context, 3),
               child: Stack(
                 children: [
-
-                  // username 
+                  // username + level
                   Positioned(
                     top: 0,
                     height: ResponsiveUtils.height(context, 20),
                     left: ResponsiveUtils.width(context, 20),
-                    right: 0,
+                    right: ResponsiveUtils.width(context, 20),
                     child: FittedBox(
                       alignment: Alignment.centerLeft,
                       child: AppText(
-                        text: username,
+                        text: level > 1 ? '$username • Lv.$level' : username,
                         fontSize: ResponsiveUtils.fontSize(context, 10),
                         maxLines: 1,
                         decoration: TextDecoration.none,
                       ),
                     ),
                   ),
+
+                  // Optional profile chevron hint when clickable
+                  if (onTap != null)
+                    Positioned(
+                      top: ResponsiveUtils.height(context, 2),
+                      right: ResponsiveUtils.width(context, 2),
+                      child: Icon(
+                        Icons.manage_accounts_rounded,
+                        size: ResponsiveUtils.scale(context, 13),
+                        color: AppColors.accentGold,
+                      ),
+                    ),
 
                   // exp text
                   Positioned(
@@ -83,7 +133,7 @@ class LobbyPlayerProfile extends StatelessWidget {
                       ],
                     ),
                   ),
-            
+
                   Positioned(
                     bottom: 0,
                     left: ResponsiveUtils.width(context, 20),
@@ -98,7 +148,7 @@ class LobbyPlayerProfile extends StatelessWidget {
                         minHeight: 6,
                         backgroundColor: Colors.grey,
                         valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.accentAmber
+                          AppColors.accentAmber,
                         ),
                       ),
                     ),
@@ -112,24 +162,79 @@ class LobbyPlayerProfile extends StatelessWidget {
         Positioned(
           left: 0,
           height: ResponsiveUtils.height(context, 68),
+          width: ResponsiveUtils.height(context, 68),
           bottom: ResponsiveUtils.height(context, 1),
-          child: Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.accentGold,
-                width: 2,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.accentGold,
+                      width: 2,
+                    ),
+                  ),
+                  child: ClipOval(child: _buildAvatarImage()),
+                ),
               ),
-            ),
-            child: ClipOval(
-              child: Image.asset(
-                profileImage,
-                fit: BoxFit.cover,
-              ),
-            ),
+              if (isOnline != null)
+                Positioned(
+                  left: 2,
+                  bottom: 2,
+                  child: Container(
+                    width: ResponsiveUtils.scale(context, 11),
+                    height: ResponsiveUtils.scale(context, 11),
+                    decoration: BoxDecoration(
+                      color: isOnline!
+                          ? const Color(0xFF4ADE80)
+                          : AppColors.accentAmber,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.black, width: 1.5),
+                    ),
+                  ),
+                ),
+              if (unreadNotifications > 0)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.accentGold,
+                        width: 1,
+                      ),
+                    ),
+                    child: Text(
+                      unreadNotifications > 9
+                          ? '9+'
+                          : '$unreadNotifications',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
+    );
+
+    if (onTap == null) return content;
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: content,
     );
   }
 }

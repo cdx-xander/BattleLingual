@@ -133,8 +133,8 @@ class BattleMapPainter extends CustomPainter {
     _drawGroundTiles(canvas, camLeft, camTop, viewW, viewH);
     _drawGoalMarker(canvas);
     _drawMapObjects(canvas, camLeft, camTop, viewW, viewH);
-    _drawMonsters(canvas);
-    _drawHero(canvas);
+    _drawMonsters(canvas, camLeft, camTop, viewW, viewH);
+    _drawHero(canvas, camLeft, camTop, viewW, viewH);
     _drawProjectiles(canvas);
     _drawImpacts(canvas);
     _drawFloatingTexts(canvas);
@@ -178,7 +178,7 @@ class BattleMapPainter extends CustomPainter {
   }
 
   void _drawGoalMarker(Canvas canvas) {
-    final goal = map.tileCenter(map.config.endTile);
+    final goal = map.corridorCenter(map.config.endTile);
     final allDefeated = monsters.every((m) => !m.isAlive);
 
     final glowPaint = Paint()
@@ -233,9 +233,19 @@ class BattleMapPainter extends CustomPainter {
     }
   }
 
-  void _drawMonsters(Canvas canvas) {
+  void _drawMonsters(
+    Canvas canvas,
+    double camLeft,
+    double camTop,
+    double viewW,
+    double viewH,
+  ) {
     final spritePaint = Paint()..filterQuality = FilterQuality.medium;
     const baseSize = 56.0;
+    final safeTopY = camTop + (56.0 / zoom);
+    final safeBottomY = camTop + viewH - (14.0 / zoom);
+    final safeMinX = camLeft + 44.0;
+    final safeMaxX = max(safeMinX, camLeft + viewW - 44.0);
 
     for (final monster in monsters) {
       final drawSize = monster.isBoss ? baseSize * 1.24 : baseSize;
@@ -267,7 +277,7 @@ class BattleMapPainter extends CustomPainter {
           ..strokeWidth = 3.0;
         canvas.drawCircle(
           Offset(monster.worldX, monster.worldY + 12),
-          monster.isBoss ? 32 : 28,
+          monster.isBoss ? 36 : 30,
           ringPaint,
         );
       }
@@ -288,35 +298,88 @@ class BattleMapPainter extends CustomPainter {
         canvas.drawImageRect(sheet, srcRect, dstRect, spritePaint);
       }
 
-      // ML-style HP bar above monster
-      final barTop = monster.worldY - (monster.isBoss ? 46 : 38);
-      _drawMlHealthBar(
-        canvas,
-        centerX: monster.worldX,
-        topY: barTop,
-        width: monster.isBoss ? 72 : 58,
-        currentHp: monster.currentHp,
-        maxHp: monster.maxHp,
-        fillColor: AppColors.error,
-        label: monster.isBoss ? 'BOSS' : monster.name,
-      );
+      // Auto-adjust overhead HP bar & Spanish word badge so they are never
+      // clipped at the top of the screen or overlapped by the hero sprite.
+      final defaultBarTop = monster.worldY - (monster.isBoss ? 46 : 38);
+      final defaultBadgeTop = defaultBarTop - 38;
+      final heroNearX = (heroX - monster.worldX).abs() < 68;
+      final heroAboveMonster =
+          heroNearX && heroY < monster.worldY - 4 && (monster.worldY - heroY) < 96;
+      final heroBelowMonster =
+          heroNearX && heroY > monster.worldY + 4 && (heroY - monster.worldY) < 96;
+      final clippedAtTop = defaultBadgeTop < safeTopY;
+      final belowBarTop = monster.worldY + (drawSize * 0.5) + 14;
+      final belowBadgeBottom = belowBarTop + 34;
+      final fitsBelow = belowBadgeBottom <= safeBottomY;
 
-      // Spanish word badge above HP bar ("spanish word in their head")
-      _drawBadge(
-        canvas,
-        text: monster.currentWord.spanish,
-        centerX: monster.worldX,
-        bottomY: barTop - 16,
-        bgColor: isActive ? AppColors.accentGold : AppColors.backgroundDark,
-        textColor:
-            isActive ? AppColors.textOnParchment : AppColors.textPrimary,
-        borderColor: isActive ? AppColors.buttonGoldLight : AppColors.accentGold,
-        fontSize: 11,
-      );
+      final labelCenterX = monster.worldX.clamp(safeMinX, safeMaxX);
+      final placeBelow =
+          (heroAboveMonster || clippedAtTop) && !heroBelowMonster && fitsBelow;
+
+      if (placeBelow) {
+        _drawMlHealthBar(
+          canvas,
+          centerX: labelCenterX,
+          topY: belowBarTop,
+          width: monster.isBoss ? 72 : 58,
+          currentHp: monster.currentHp,
+          maxHp: monster.maxHp,
+          fillColor: AppColors.error,
+          label: monster.isBoss ? 'BOSS' : monster.name,
+        );
+        _drawBadge(
+          canvas,
+          text: monster.currentWord.spanish,
+          centerX: labelCenterX,
+          bottomY: belowBadgeBottom,
+          bgColor: isActive ? AppColors.accentGold : AppColors.backgroundDark,
+          textColor:
+              isActive ? AppColors.textOnParchment : AppColors.textPrimary,
+          borderColor:
+              isActive ? AppColors.buttonGoldLight : AppColors.accentGold,
+          fontSize: 11,
+        );
+      } else {
+        final adjustedBarTop =
+            clippedAtTop ? max(defaultBarTop, safeTopY + 38) : defaultBarTop;
+        final shiftedX = (heroAboveMonster && !fitsBelow)
+            ? (heroX <= monster.worldX
+                ? (monster.worldX + 28).clamp(safeMinX, safeMaxX)
+                : (monster.worldX - 28).clamp(safeMinX, safeMaxX))
+            : labelCenterX;
+        _drawMlHealthBar(
+          canvas,
+          centerX: shiftedX,
+          topY: adjustedBarTop,
+          width: monster.isBoss ? 72 : 58,
+          currentHp: monster.currentHp,
+          maxHp: monster.maxHp,
+          fillColor: AppColors.error,
+          label: monster.isBoss ? 'BOSS' : monster.name,
+        );
+        _drawBadge(
+          canvas,
+          text: monster.currentWord.spanish,
+          centerX: shiftedX,
+          bottomY: adjustedBarTop - 16,
+          bgColor: isActive ? AppColors.accentGold : AppColors.backgroundDark,
+          textColor:
+              isActive ? AppColors.textOnParchment : AppColors.textPrimary,
+          borderColor:
+              isActive ? AppColors.buttonGoldLight : AppColors.accentGold,
+          fontSize: 11,
+        );
+      }
     }
   }
 
-  void _drawHero(Canvas canvas) {
+  void _drawHero(
+    Canvas canvas,
+    double camLeft,
+    double camTop,
+    double viewW,
+    double viewH,
+  ) {
     final cellW = heroSheet.width / 4;
     final cellH = heroSheet.height / 4;
     final row = heroDirection.index;
@@ -333,11 +396,25 @@ class BattleMapPainter extends CustomPainter {
     final paint = Paint()..filterQuality = FilterQuality.medium;
     canvas.drawImageRect(heroSheet, srcRect, dstRect, paint);
 
-    // ML-style HP bar above hero
+    // Flip hero HP bar below hero when close below a monster or near top HUD.
+    final safeTopY = camTop + (56.0 / zoom);
+    final safeBottomY = camTop + viewH - (14.0 / zoom);
+    final blockedAboveByMonster = monsters.any(
+      (m) =>
+          m.isAlive &&
+          (heroX - m.worldX).abs() < 64 &&
+          heroY > m.worldY + 4 &&
+          (heroY - m.worldY) < 88,
+    );
+    final defaultBarTop = heroY - 40;
+    final belowBarTop = heroY + 36;
+    final useBelow = (blockedAboveByMonster || defaultBarTop - 14 < safeTopY) &&
+        belowBarTop + 10 <= safeBottomY;
+
     _drawMlHealthBar(
       canvas,
       centerX: heroX,
-      topY: heroY - 40,
+      topY: useBelow ? belowBarTop : max(defaultBarTop, safeTopY + 12),
       width: 64,
       currentHp: heroHp,
       maxHp: heroMaxHp,

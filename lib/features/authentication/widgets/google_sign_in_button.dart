@@ -7,11 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
 class GoogleSignInButton extends StatelessWidget {
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final bool isLoading;
 
   const GoogleSignInButton({
     super.key,
     required this.onPressed,
+    this.isLoading = false,
   });
 
   @override
@@ -19,18 +21,30 @@ class GoogleSignInButton extends StatelessWidget {
     return AppPaintedButton(
       borderWidth: ResponsiveUtils.height(context, 3),
       cornerLength: ResponsiveUtils.width(context, 13),
-      onPressed: onPressed,
+      onPressed: isLoading ? null : onPressed,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SvgPicture.asset(AssetPaths.googleIcon, height: ResponsiveUtils.height(context, 30),),
-
+          if (isLoading)
+            SizedBox(
+              width: ResponsiveUtils.height(context, 22),
+              height: ResponsiveUtils.height(context, 22),
+              child: const CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: AppColors.accentGold,
+              ),
+            )
+          else
+            SvgPicture.asset(
+              AssetPaths.googleIcon,
+              height: ResponsiveUtils.height(context, 26),
+            ),
           SizedBox(width: ResponsiveUtils.width(context, 10)),
-
           AppText(
-            text: 'Continue with Google',
+            text: isLoading ? 'Signing in...' : 'Continue with Google',
             color: AppColors.textPrimary,
-            fontSize: ResponsiveUtils.fontSize(context, 20),
+            fontSize: ResponsiveUtils.fontSize(context, 18),
+            fontWeight: FontWeight.bold,
           ),
         ],
       ),

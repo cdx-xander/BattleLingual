@@ -41,50 +41,50 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDGIZtJuihbmE8jQ5i-ikcBdhwcwJ1Enzk',
-    appId: '1:490255397751:web:fb1c49b834e3d644f1e772',
-    messagingSenderId: '490255397751',
-    projectId: 'battle-lingual-904a4',
-    authDomain: 'battle-lingual-904a4.firebaseapp.com',
-    storageBucket: 'battle-lingual-904a4.firebasestorage.app',
-    measurementId: 'G-GS737SXE1F',
+    apiKey: 'AIzaSyDN3MnY7gSS7uR96u4Yw3CKOO-zfMvwf5E',
+    appId: '1:81323183146:web:6685f73e1991c4f8e1c753',
+    messagingSenderId: '81323183146',
+    projectId: 'battlelingual-c655c',
+    authDomain: 'battlelingual-c655c.firebaseapp.com',
+    storageBucket: 'battlelingual-c655c.firebasestorage.app',
+    measurementId: 'G-C2PPBQVD45',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBtcV3mrDvriz-i8M_wlEbT7zC9XBpl96E',
-    appId: '1:490255397751:android:76d47a9be2d57f06f1e772',
-    messagingSenderId: '490255397751',
-    projectId: 'battle-lingual-904a4',
-    storageBucket: 'battle-lingual-904a4.firebasestorage.app',
+    apiKey: 'AIzaSyApKXaio5dnn8HVGyZRaeeFw-iGwHt3Ak0',
+    appId: '1:81323183146:android:ab16d20e5ef6c11be1c753',
+    messagingSenderId: '81323183146',
+    projectId: 'battlelingual-c655c',
+    storageBucket: 'battlelingual-c655c.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAPbupY7Ck2q2ziLFyGG5hNYQ26uFaydcU',
-    appId: '1:490255397751:ios:a2fc97a1989856d8f1e772',
-    messagingSenderId: '490255397751',
-    projectId: 'battle-lingual-904a4',
-    storageBucket: 'battle-lingual-904a4.firebasestorage.app',
-    iosClientId: '490255397751-76ke5s88r54c71jdlafc7qqbe7cl7fvq.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDGHmd5I5Sw1N7GlDCoCrlgxcC58F_dIho',
+    appId: '1:81323183146:ios:11d0c797e93256c8e1c753',
+    messagingSenderId: '81323183146',
+    projectId: 'battlelingual-c655c',
+    storageBucket: 'battlelingual-c655c.firebasestorage.app',
+    androidClientId: '81323183146-la7pu38o7ic1pmg4atc4oe18v58nnj3t.apps.googleusercontent.com',
+    iosClientId: '81323183146-p0ghgsli4gkcu4ddke3gantdk8bgijas.apps.googleusercontent.com',
     iosBundleId: 'com.example.battlelingual',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyAPbupY7Ck2q2ziLFyGG5hNYQ26uFaydcU',
-    appId: '1:490255397751:ios:a2fc97a1989856d8f1e772',
-    messagingSenderId: '490255397751',
-    projectId: 'battle-lingual-904a4',
-    storageBucket: 'battle-lingual-904a4.firebasestorage.app',
-    iosClientId: '490255397751-76ke5s88r54c71jdlafc7qqbe7cl7fvq.apps.googleusercontent.com',
+    apiKey: 'AIzaSyDGHmd5I5Sw1N7GlDCoCrlgxcC58F_dIho',
+    appId: '1:81323183146:ios:11d0c797e93256c8e1c753',
+    messagingSenderId: '81323183146',
+    projectId: 'battlelingual-c655c',
+    storageBucket: 'battlelingual-c655c.firebasestorage.app',
+    androidClientId: '81323183146-la7pu38o7ic1pmg4atc4oe18v58nnj3t.apps.googleusercontent.com',
+    iosClientId: '81323183146-p0ghgsli4gkcu4ddke3gantdk8bgijas.apps.googleusercontent.com',
     iosBundleId: 'com.example.battlelingual',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyDGIZtJuihbmE8jQ5i-ikcBdhwcwJ1Enzk',
-    appId: '1:490255397751:web:19e41126593ad675f1e772',
-    messagingSenderId: '490255397751',
-    projectId: 'battle-lingual-904a4',
-    authDomain: 'battle-lingual-904a4.firebaseapp.com',
-    storageBucket: 'battle-lingual-904a4.firebasestorage.app',
-    measurementId: 'G-N7WV6LCJGK',
+    apiKey: 'AIzaSyDN3MnY7gSS7uR96u4Yw3CKOO-zfMvwf5E',
+    appId: '1:81323183146:web:d28df4ed08011645e1c753',
+    messagingSenderId: '81323183146',
+    projectId: 'battlelingual-c655c',
+    authDomain: 'battlelingual-c655c.firebaseapp.com',
+    storageBucket: 'battlelingual-c655c.firebasestorage.app',
+    measurementId: 'G-PF61G3GJD2',
   );
 }

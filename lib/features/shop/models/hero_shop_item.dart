@@ -68,9 +68,9 @@ class HeroShopItem {
   final int health;
   final int defense;
   final int damage;
-  final String skillName;
-  final String skillDescription;
-  final IconData skillIcon;
+  final String loreTitle;
+  final String backgroundHistory;
+  final IconData loreIcon;
   final int price;
   final bool isOwned;
 
@@ -83,9 +83,9 @@ class HeroShopItem {
     required this.health,
     required this.defense,
     required this.damage,
-    required this.skillName,
-    required this.skillDescription,
-    required this.skillIcon,
+    required this.loreTitle,
+    required this.backgroundHistory,
+    required this.loreIcon,
     required this.price,
     this.isOwned = false,
   });
@@ -100,9 +100,9 @@ class HeroShopItem {
       health: health,
       defense: defense,
       damage: damage,
-      skillName: skillName,
-      skillDescription: skillDescription,
-      skillIcon: skillIcon,
+      loreTitle: loreTitle,
+      backgroundHistory: backgroundHistory,
+      loreIcon: loreIcon,
       price: price,
       isOwned: isOwned ?? this.isOwned,
     );
@@ -116,30 +116,32 @@ const List<HeroShopItem> defaultHeroShopItems = [
     name: 'Aldric',
     rarity: HeroRarity.common,
     description:
-        'A brave knight who never backs down. A reliable hero for any adventure.',
+        'Sworn defender of the Frontier Citadel and guardian of lost libraries.',
     imagePath: AssetPaths.heroAldricGif,
     health: 850,
     defense: 120,
     damage: 180,
-    skillName: 'Valor Strike',
-    skillDescription: 'Deals damage to enemies in a small area.',
-    skillIcon: Icons.flash_on_rounded,
+    loreTitle: 'Knight of the Dawn Watch',
+    backgroundHistory:
+        'Born in the quiet borderlands of Valen, Aldric was raised among scribes and fortress sentries. When creeping ink-beasts began erasing ancient lexicons across the realm, he took up his father’s crest to safeguard every scholar traveling the roads.',
+    loreIcon: Icons.auto_stories_rounded,
     price: 500,
-    isOwned: false,
+    isOwned: true,
   ),
   HeroShopItem(
     id: 'raven',
     name: 'Raven',
     rarity: HeroRarity.epic,
     description:
-        'A crimson vanguard whose blazing resolve shields allies in battle.',
+        'A former royal courier who braved volcanic passes to unite distant provinces.',
     imagePath: AssetPaths.heroRavenGif,
     health: 920,
     defense: 150,
     damage: 210,
-    skillName: 'Crimson Guard',
-    skillDescription: 'Raises a fiery barrier and counters incoming hits.',
-    skillIcon: Icons.local_fire_department_rounded,
+    loreTitle: 'Keeper of the Ember Seal',
+    backgroundHistory:
+        'After surviving the collapse of the Ember Watchtower, Raven spent years charting forgotten desert ruins and deciphering weathered stone tablets. She joined the guild to ensure no kingdom’s history fades into silence again.',
+    loreIcon: Icons.history_edu_rounded,
     price: 1200,
     isOwned: false,
   ),
@@ -148,14 +150,15 @@ const List<HeroShopItem> defaultHeroShopItems = [
     name: 'Ryo',
     rarity: HeroRarity.legendary,
     description:
-        'A wandering monk who channels sacred wind into relentless strikes.',
+        'A wandering chronicle monk from the Mistral Peaks who preserves spoken tongues.',
     imagePath: AssetPaths.heroRyoGif,
     health: 980,
     defense: 145,
     damage: 290,
-    skillName: 'Spirit Tempest',
-    skillDescription: 'Strikes rapidly with sweeping wind shockwaves.',
-    skillIcon: Icons.cyclone_rounded,
+    loreTitle: 'Pilgrim of the Wind Pagoda',
+    backgroundHistory:
+        'Trained since childhood in the cliffside cloisters of the Mistral Peaks, Ryo walked a thousand leagues collecting folktales, proverbs, and songs from highland villages before answering BattleLingual’s call to arms.',
+    loreIcon: Icons.menu_book_rounded,
     price: 2000,
     isOwned: false,
   ),

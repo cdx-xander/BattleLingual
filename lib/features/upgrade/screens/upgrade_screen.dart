@@ -1,4 +1,5 @@
 import 'package:battlelingual/core/constants/app_colors.dart';
+import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/upgrade/models/upgrade_result.dart';
@@ -16,8 +17,8 @@ class UpgradeScreen extends StatefulWidget {
   UpgradeScreen({
     super.key,
     LobbyHero? initialHero,
-    this.initialCoins = 12500,
-    this.gems = 1500,
+    this.initialCoins = 0,
+    this.gems = 0,
   }) : initialHero = initialHero ?? defaultLobbyHeroes.first;
 
   @override
@@ -26,16 +27,18 @@ class UpgradeScreen extends StatefulWidget {
 
 class _UpgradeScreenState extends State<UpgradeScreen>
     with SingleTickerProviderStateMixin {
+  final GameStateService _state = GameStateService.instance;
   late LobbyHero _hero;
   late int _coins;
+  late int _gems;
   late final AnimationController _pulseController;
   late final Animation<double> _pulseScale;
 
   @override
   void initState() {
     super.initState();
-    _hero = widget.initialHero;
-    _coins = widget.initialCoins;
+    _syncFromState();
+    _state.addListener(_syncFromState);
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 260),
@@ -54,8 +57,33 @@ class _UpgradeScreenState extends State<UpgradeScreen>
     ]).animate(_pulseController);
   }
 
+  void _syncFromState() {
+    if (_state.isSignedIn) {
+      final matched = _state.lobbyHeroes.firstWhere(
+        (h) => h.id == widget.initialHero.id,
+        orElse: () => _state.equippedHero,
+      );
+      if (mounted) {
+        setState(() {
+          _hero = matched;
+          _coins = _state.coins;
+          _gems = _state.gems;
+        });
+      } else {
+        _hero = matched;
+        _coins = _state.coins;
+        _gems = _state.gems;
+      }
+    } else {
+      _hero = widget.initialHero;
+      _coins = widget.initialCoins;
+      _gems = widget.gems;
+    }
+  }
+
   @override
   void dispose() {
+    _state.removeListener(_syncFromState);
     _pulseController.dispose();
     super.dispose();
   }
@@ -66,7 +94,20 @@ class _UpgradeScreenState extends State<UpgradeScreen>
     );
   }
 
-  void _upgradeHero() {
+  Future<void> _upgradeHero() async {
+    if (_state.isSignedIn) {
+      final res = await _state.upgradeHero(_hero.id);
+      if (!mounted) return;
+      if (res.success) {
+        _pulseController.forward(from: 0);
+      }
+      _showFeedback(
+        res.message,
+        res.success ? AppColors.success : AppColors.error,
+      );
+      return;
+    }
+
     if (_hero.isMaxLevel) {
       _showFeedback(
         '${_hero.name} is already at max level!',
@@ -144,7 +185,7 @@ class _UpgradeScreenState extends State<UpgradeScreen>
               height: ResponsiveUtils.height(context, 48),
               child: UpgradeHeader(
                 coinAmount: _formatAmount(_coins),
-                gemAmount: _formatAmount(widget.gems),
+                gemAmount: _formatAmount(_gems),
                 onBackPressed: _popWithResult,
               ),
             ),

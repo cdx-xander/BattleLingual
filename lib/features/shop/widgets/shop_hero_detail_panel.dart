@@ -211,7 +211,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
 
                         SizedBox(height: ResponsiveUtils.height(context, 6)),
 
-                        // Skill section header
+                        // Background history section header
                         Row(
                           children: [
                             Expanded(
@@ -227,7 +227,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
                                 horizontal: 8,
                               ),
                               child: AppText(
-                                text: 'Skill',
+                                text: 'Background Story',
                                 fontSize:
                                     ResponsiveUtils.fontSize(context, 10.5),
                                 fontWeight: FontWeight.bold,
@@ -246,7 +246,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
 
                         SizedBox(height: ResponsiveUtils.height(context, 4)),
 
-                        // Skill details
+                        // Background history details
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
@@ -264,7 +264,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
                               padding: EdgeInsets.zero,
                               child: Center(
                                 child: Icon(
-                                  hero.skillIcon,
+                                  hero.loreIcon,
                                   color: AppColors.buttonGoldLight,
                                   size: ResponsiveUtils.scale(context, 18),
                                 ),
@@ -277,7 +277,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   AppText(
-                                    text: hero.skillName,
+                                    text: hero.loreTitle,
                                     fontSize:
                                         ResponsiveUtils.fontSize(context, 11.5),
                                     fontWeight: FontWeight.bold,
@@ -286,14 +286,14 @@ class ShopHeroDetailPanel extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   AppText(
-                                    text: hero.skillDescription,
+                                    text: hero.backgroundHistory,
                                     fontSize:
-                                        ResponsiveUtils.fontSize(context, 9.5),
+                                        ResponsiveUtils.fontSize(context, 9.2),
                                     color: AppColors.textPrimary
                                         .withValues(alpha: 0.9),
-                                    maxLines: 2,
+                                    maxLines: 4,
                                     overflow: TextOverflow.ellipsis,
-                                    height: 1.2,
+                                    height: 1.18,
                                   ),
                                 ],
                               ),
@@ -332,13 +332,17 @@ class ShopHeroDetailPanel extends StatelessWidget {
                               size: ResponsiveUtils.scale(context, 15),
                             ),
                             SizedBox(width: ResponsiveUtils.width(context, 6)),
-                            AppText(
-                              text: isEquipped
-                                  ? 'Currently Equipped'
-                                  : 'Owned Hero',
-                              fontSize: ResponsiveUtils.fontSize(context, 12),
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.accentGold,
+                            Flexible(
+                              child: AppText(
+                                text: isEquipped
+                                    ? 'Currently Equipped'
+                                    : 'Owned Hero',
+                                fontSize: ResponsiveUtils.fontSize(context, 12),
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.accentGold,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ]
                         : [

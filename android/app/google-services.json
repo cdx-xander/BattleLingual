@@ -1,37 +1,45 @@
 {
   "project_info": {
-    "project_number": "490255397751",
-    "project_id": "battle-lingual-904a4",
-    "storage_bucket": "battle-lingual-904a4.firebasestorage.app"
+    "project_number": "81323183146",
+    "project_id": "battlelingual-c655c",
+    "storage_bucket": "battlelingual-c655c.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:490255397751:android:76d47a9be2d57f06f1e772",
+        "mobilesdk_app_id": "1:81323183146:android:ab16d20e5ef6c11be1c753",
         "android_client_info": {
           "package_name": "com.example.battlelingual"
         }
       },
       "oauth_client": [
         {
-          "client_id": "490255397751-1hpd58nj3et63l5rg4ig93iucp628s39.apps.googleusercontent.com",
+          "client_id": "81323183146-la7pu38o7ic1pmg4atc4oe18v58nnj3t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.battlelingual",
+            "certificate_hash": "6c64895a1697496633c7bfda3bb589173f780004"
+          }
+        },
+        {
+          "client_id": "81323183146-7qv8oemsfv5f0ktqor1vn08rp9mkfto1.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBtcV3mrDvriz-i8M_wlEbT7zC9XBpl96E"
+          "current_key": "AIzaSyApKXaio5dnn8HVGyZRaeeFw-iGwHt3Ak0"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "490255397751-1hpd58nj3et63l5rg4ig93iucp628s39.apps.googleusercontent.com",
+              "client_id": "81323183146-7qv8oemsfv5f0ktqor1vn08rp9mkfto1.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "490255397751-76ke5s88r54c71jdlafc7qqbe7cl7fvq.apps.googleusercontent.com",
+              "client_id": "81323183146-p0ghgsli4gkcu4ddke3gantdk8bgijas.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
                 "bundle_id": "com.example.battlelingual"

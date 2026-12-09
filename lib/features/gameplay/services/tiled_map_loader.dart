@@ -234,21 +234,58 @@ class TiledMapLoader {
     required Point<int> start,
     required Point<int> end,
   }) {
+    final total = width * height;
     final startIdx = start.y * width + start.x;
     final endIdx = end.y * width + end.x;
-    final parent = Int32List(width * height)..fillRange(0, width * height, -1);
-    final visited = Uint8List(width * height);
-    final queue = Queue<int>();
 
-    queue.add(startIdx);
-    visited[startIdx] = 1;
-
+    // 1. Compute distance-from-wall clearance so paths prefer the road center.
+    final clearance = Int32List(total)..fillRange(0, total, -1);
+    final clearQueue = Queue<int>();
+    for (int i = 0; i < total; i++) {
+      if (walkableGrid[i] == 0) {
+        clearance[i] = 0;
+        clearQueue.add(i);
+      }
+    }
     const dx = [1, -1, 0, 0];
     const dy = [0, 0, 1, -1];
+    while (clearQueue.isNotEmpty) {
+      final cur = clearQueue.removeFirst();
+      final cx = cur % width;
+      final cy = cur ~/ width;
+      final nextClear = clearance[cur] + 1;
+      for (int d = 0; d < 4; d++) {
+        final nx = cx + dx[d];
+        final ny = cy + dy[d];
+        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+        final next = ny * width + nx;
+        if (clearance[next] == -1) {
+          clearance[next] = nextClear;
+          clearQueue.add(next);
+        }
+      }
+    }
 
-    while (queue.isNotEmpty) {
-      final cur = queue.removeFirst();
+    // 2. Weighted Dijkstra preferring higher wall clearance (centerline) and fewer turns.
+    final dist = Int32List(total)..fillRange(0, total, 1 << 29);
+    final parent = Int32List(total)..fillRange(0, total, -1);
+    final dirTo = Int8List(total)..fillRange(0, total, -1);
+    final settled = Uint8List(total);
+    final open = <int>[startIdx];
+    dist[startIdx] = 0;
+
+    while (open.isNotEmpty) {
+      int bestPos = 0;
+      for (int i = 1; i < open.length; i++) {
+        if (dist[open[i]] < dist[open[bestPos]]) {
+          bestPos = i;
+        }
+      }
+      final cur = open.removeAt(bestPos);
+      if (settled[cur] == 1) continue;
+      settled[cur] = 1;
       if (cur == endIdx) break;
+
       final cx = cur % width;
       final cy = cur ~/ width;
       for (int d = 0; d < 4; d++) {
@@ -256,10 +293,17 @@ class TiledMapLoader {
         final ny = cy + dy[d];
         if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
         final next = ny * width + nx;
-        if (walkableGrid[next] == 1 && visited[next] == 0) {
-          visited[next] = 1;
+        if (walkableGrid[next] == 0 || settled[next] == 1) continue;
+
+        final clearBonus = min(clearance[next], 4) * 3;
+        final turnPenalty = (dirTo[cur] != -1 && dirTo[cur] != d) ? 2 : 0;
+        final stepCost = max(2, 16 - clearBonus + turnPenalty);
+        final cand = dist[cur] + stepCost;
+        if (cand < dist[next]) {
+          dist[next] = cand;
           parent[next] = cur;
-          queue.add(next);
+          dirTo[next] = d;
+          open.add(next);
         }
       }
     }

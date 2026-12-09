@@ -75,4 +75,40 @@ class LoadedBattleMap {
       (tile.y + 0.5) * tileHeight,
     );
   }
+
+  /// Returns the true pixel center of the walkable corridor containing [tile],
+  /// centering monsters, hero spawn, and goal markers squarely in the road.
+  ui.Offset corridorCenter(Point<int> tile) {
+    if (!isWalkableTile(tile.x, tile.y)) return tileCenter(tile);
+
+    int minX = tile.x;
+    while (minX > 0 && isWalkableTile(minX - 1, tile.y)) {
+      minX--;
+    }
+    int maxX = tile.x;
+    while (maxX < width - 1 && isWalkableTile(maxX + 1, tile.y)) {
+      maxX++;
+    }
+
+    int minY = tile.y;
+    while (minY > 0 && isWalkableTile(tile.x, minY - 1)) {
+      minY--;
+    }
+    int maxY = tile.y;
+    while (maxY < height - 1 && isWalkableTile(tile.x, maxY + 1)) {
+      maxY++;
+    }
+
+    final hSpan = maxX - minX + 1;
+    final vSpan = maxY - minY + 1;
+
+    final cx = (hSpan <= 4 && hSpan <= vSpan)
+        ? ((minX + maxX + 1) / 2.0) * tileWidth
+        : (tile.x + 0.5) * tileWidth;
+    final cy = (vSpan <= 4 && vSpan < hSpan)
+        ? ((minY + maxY + 1) / 2.0) * tileHeight
+        : (tile.y + 0.5) * tileHeight;
+
+    return ui.Offset(cx, cy);
+  }
 }
