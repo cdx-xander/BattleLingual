@@ -19,7 +19,6 @@ import 'package:battlelingual/features/gameplay/widgets/battle_map_canvas.dart';
 import 'package:battlelingual/features/gameplay/widgets/gameplay_controls.dart';
 import 'package:battlelingual/features/gameplay/widgets/gameplay_end_overlay.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
-import 'package:battlelingual/features/library/screens/library_screen.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/settings/widgets/settings_modal.dart';
 import 'package:flutter/material.dart';
@@ -55,7 +54,9 @@ class _GameplayScreenState extends State<GameplayScreen>
   Duration _lastElapsed = Duration.zero;
 
   LoadedBattleMap? _map;
-  ui.Image? _heroSheet;
+  ui.Image? _heroWalkSheet;
+  ui.Image? _heroRestSheet;
+  ui.Image? _heroAttackSheet;
   Map<String, ui.Image> _monsterSheets = {};
   String? _loadError;
 
@@ -63,8 +64,11 @@ class _GameplayScreenState extends State<GameplayScreen>
   double _heroX = 0;
   double _heroY = 0;
   HeroDirection _heroDirection = HeroDirection.down;
+  HeroAnimState _heroAnimState = HeroAnimState.rest;
   double _walkAnimTimer = 0;
-  int _heroFrame = 1;
+  double _restAnimTimer = 0;
+  double _heroAttackElapsed = 0;
+  int _heroFrame = 0;
   double _heroHp = 100;
   double _heroMaxHp = 100;
 
@@ -82,7 +86,9 @@ class _GameplayScreenState extends State<GameplayScreen>
   bool? _lastAnswerCorrect;
   late List<LibraryWordItem> _topicWords;
 
-  // Floating combat texts
+  // Combat projectiles, impact bursts, and floating combat texts
+  final List<_ActiveProjectile> _projectiles = [];
+  final List<_ActiveImpact> _impacts = [];
   final List<_ActiveFloatingText> _floatingTexts = [];
 
   // Battle outcome
@@ -116,25 +122,28 @@ class _GameplayScreenState extends State<GameplayScreen>
     try {
       final chosenMap = widget.fixedMap ??
           battleMapConfigs[_random.nextInt(battleMapConfigs.length)];
-      final heroSheetPath = widget.hero.walkSheetPath;
 
       final results = await Future.wait([
         TiledMapLoader.load(chosenMap),
-        _decodeImage(heroSheetPath),
-        _decodeImage(AssetPaths.monsterSlimeSheet),
-        _decodeImage(AssetPaths.monsterGoblinSheet),
-        _decodeImage(AssetPaths.monsterOrcSheet),
-        _decodeImage(AssetPaths.monsterDragonSheet),
+        _decodeImage(widget.hero.walkSheetPath),
+        _decodeImage(widget.hero.restSheetPath),
+        _decodeImage(widget.hero.attackSheetPath),
+        _decodeImage(AssetPaths.miniMonsterStandSheet),
+        _decodeImage(AssetPaths.miniMonsterDefeatedSheet),
+        _decodeImage(AssetPaths.bossMonsterStandSheet),
+        _decodeImage(AssetPaths.bossMonsterDefeatedSheet),
       ]);
 
       if (!mounted) return;
       final loadedMap = results[0] as LoadedBattleMap;
-      final heroSheet = results[1] as ui.Image;
+      final heroWalkSheet = results[1] as ui.Image;
+      final heroRestSheet = results[2] as ui.Image;
+      final heroAttackSheet = results[3] as ui.Image;
       final monsterSheets = <String, ui.Image>{
-        AssetPaths.monsterSlimeSheet: results[2] as ui.Image,
-        AssetPaths.monsterGoblinSheet: results[3] as ui.Image,
-        AssetPaths.monsterOrcSheet: results[4] as ui.Image,
-        AssetPaths.monsterDragonSheet: results[5] as ui.Image,
+        AssetPaths.miniMonsterStandSheet: results[4] as ui.Image,
+        AssetPaths.miniMonsterDefeatedSheet: results[5] as ui.Image,
+        AssetPaths.bossMonsterStandSheet: results[6] as ui.Image,
+        AssetPaths.bossMonsterDefeatedSheet: results[7] as ui.Image,
       };
 
       final startCenter = loadedMap.tileCenter(loadedMap.config.startTile);
@@ -142,17 +151,23 @@ class _GameplayScreenState extends State<GameplayScreen>
 
       setState(() {
         _map = loadedMap;
-        _heroSheet = heroSheet;
+        _heroWalkSheet = heroWalkSheet;
+        _heroRestSheet = heroRestSheet;
+        _heroAttackSheet = heroAttackSheet;
         _monsterSheets = monsterSheets;
         _heroX = startCenter.dx;
         _heroY = startCenter.dy;
         _heroDirection = HeroDirection.down;
-        _heroFrame = 1;
+        _heroAnimState = HeroAnimState.rest;
+        _heroAttackElapsed = 0;
+        _heroFrame = 0;
         _heroHp = _heroMaxHp;
         _monsters = monsters;
         _activeMonster = null;
         _selectedOptionIndex = null;
         _lastAnswerCorrect = null;
+        _projectiles.clear();
+        _impacts.clear();
         _floatingTexts.clear();
         _isVictory = false;
         _isDefeat = false;
@@ -188,11 +203,41 @@ class _GameplayScreenState extends State<GameplayScreen>
 
     const fractions = [0.18, 0.35, 0.52, 0.70, 0.88];
     const specs = [
-      (name: 'Slime', sheet: AssetPaths.monsterSlimeSheet, hp: 300.0, boss: false),
-      (name: 'Goblin', sheet: AssetPaths.monsterGoblinSheet, hp: 320.0, boss: false),
-      (name: 'Orc', sheet: AssetPaths.monsterOrcSheet, hp: 360.0, boss: false),
-      (name: 'Goblin', sheet: AssetPaths.monsterGoblinSheet, hp: 360.0, boss: false),
-      (name: 'Shadow Drake', sheet: AssetPaths.monsterDragonSheet, hp: 480.0, boss: true),
+      (
+        name: 'Tome Imp',
+        stand: AssetPaths.miniMonsterStandSheet,
+        defeated: AssetPaths.miniMonsterDefeatedSheet,
+        hp: 300.0,
+        boss: false,
+      ),
+      (
+        name: 'Hex Folio',
+        stand: AssetPaths.miniMonsterStandSheet,
+        defeated: AssetPaths.miniMonsterDefeatedSheet,
+        hp: 320.0,
+        boss: false,
+      ),
+      (
+        name: 'Curse Book',
+        stand: AssetPaths.miniMonsterStandSheet,
+        defeated: AssetPaths.miniMonsterDefeatedSheet,
+        hp: 360.0,
+        boss: false,
+      ),
+      (
+        name: 'Grimoire',
+        stand: AssetPaths.miniMonsterStandSheet,
+        defeated: AssetPaths.miniMonsterDefeatedSheet,
+        hp: 360.0,
+        boss: false,
+      ),
+      (
+        name: 'Arch Grimoire',
+        stand: AssetPaths.bossMonsterStandSheet,
+        defeated: AssetPaths.bossMonsterDefeatedSheet,
+        hp: 480.0,
+        boss: true,
+      ),
     ];
 
     final shuffledWords = List<LibraryWordItem>.from(_topicWords)..shuffle(_random);
@@ -211,7 +256,8 @@ class _GameplayScreenState extends State<GameplayScreen>
         BattleMonster(
           id: 'monster_$i',
           name: spec.name,
-          spriteSheetPath: spec.sheet,
+          standSheetPath: spec.stand,
+          defeatedSheetPath: spec.defeated,
           isBoss: spec.boss,
           pathIndex: idx,
           worldX: center.dx,
@@ -277,11 +323,52 @@ class _GameplayScreenState extends State<GameplayScreen>
 
     bool dirty = false;
 
-    // Monster idle animation
+    // Monster standing animation (4x4 = 16 frames)
     _monsterAnimTimer += dt;
-    if (_monsterAnimTimer >= 0.22) {
+    if (_monsterAnimTimer >= 0.11) {
       _monsterAnimTimer = 0;
-      _monsterFrame = (_monsterFrame + 1) % 4;
+      _monsterFrame = (_monsterFrame + 1) % 16;
+      dirty = true;
+    }
+
+    // Defeated monster smoke animation
+    for (final m in _monsters) {
+      if (!m.isAlive && m.defeatAnimElapsed < 1.25) {
+        m.defeatAnimElapsed += dt;
+        dirty = true;
+      }
+    }
+
+    // Update active projectiles and spawn impact bursts when they arrive
+    if (_projectiles.isNotEmpty) {
+      final completed = <_ActiveProjectile>[];
+      for (final p in _projectiles) {
+        p.elapsed += dt;
+        if (p.isComplete) {
+          completed.add(p);
+        }
+      }
+      for (final p in completed) {
+        _impacts.add(
+          _ActiveImpact(
+            kind: p.kind,
+            center: p.end,
+            primaryColor: p.primaryColor,
+            secondaryColor: p.secondaryColor,
+            isBoss: p.isBoss,
+          ),
+        );
+      }
+      _projectiles.removeWhere((p) => p.isComplete);
+      dirty = true;
+    }
+
+    // Update impact bursts
+    if (_impacts.isNotEmpty) {
+      for (final imp in _impacts) {
+        imp.elapsed += dt;
+      }
+      _impacts.removeWhere((imp) => imp.progress >= 1.0);
       dirty = true;
     }
 
@@ -290,52 +377,83 @@ class _GameplayScreenState extends State<GameplayScreen>
       for (final ft in _floatingTexts) {
         ft.elapsed += dt;
       }
-      _floatingTexts.removeWhere((ft) => ft.progress >= 1.0);
+      _floatingTexts.removeWhere((ft) => ft.isComplete);
       dirty = true;
     }
 
-    // Handle hero movement only when NOT locked in monster quiz combat
-    final dir = _activeMonster == null ? _currentMoveDirection : null;
-    if (dir != null) {
-      if (_heroDirection != dir) {
-        _heroDirection = dir;
-        dirty = true;
+    // Handle hero attack, walk, or standing (rest) animation
+    if (_heroAnimState == HeroAnimState.attack) {
+      _heroAttackElapsed += dt;
+      final nextFrame = (_heroAttackElapsed / 0.11).floor().clamp(0, 3);
+      if (nextFrame != _heroFrame) {
+        _heroFrame = nextFrame;
       }
-
-      final step = _moveSpeedPxPerSec * dt;
-      double dx = 0;
-      double dy = 0;
-      switch (dir) {
-        case HeroDirection.up:
-          dy = -step;
-        case HeroDirection.down:
-          dy = step;
-        case HeroDirection.left:
-          dx = -step;
-        case HeroDirection.right:
-          dx = step;
+      if (_heroAttackElapsed >= 0.44) {
+        _heroAnimState = HeroAnimState.rest;
+        _heroFrame = 0;
+        _restAnimTimer = 0;
       }
-
-      final nextPos = _moveAlongPath(map, _heroX, _heroY, dx, dy);
-      if (nextPos.dx != _heroX || nextPos.dy != _heroY) {
-        _heroX = nextPos.dx;
-        _heroY = nextPos.dy;
-        _movedDuringHold = true;
-        dirty = true;
-      }
-
-      _walkAnimTimer += dt;
-      if (_walkAnimTimer >= 0.14) {
-        _walkAnimTimer = 0;
-        _heroFrame = (_heroFrame + 1) % 4;
-        dirty = true;
-      }
-
-      _checkMonsterOrGoalEncounter(map);
-    } else if (_heroFrame != 1) {
-      _heroFrame = 1;
-      _walkAnimTimer = 0;
       dirty = true;
+    } else {
+      final dir = _activeMonster == null ? _currentMoveDirection : null;
+      if (dir != null) {
+        if (_heroDirection != dir) {
+          _heroDirection = dir;
+          dirty = true;
+        }
+        if (_heroAnimState != HeroAnimState.walk) {
+          _heroAnimState = HeroAnimState.walk;
+          _heroFrame = 0;
+          _walkAnimTimer = 0;
+          dirty = true;
+        }
+
+        final step = _moveSpeedPxPerSec * dt;
+        double dx = 0;
+        double dy = 0;
+        switch (dir) {
+          case HeroDirection.up:
+            dy = -step;
+          case HeroDirection.down:
+            dy = step;
+          case HeroDirection.left:
+            dx = -step;
+          case HeroDirection.right:
+            dx = step;
+        }
+
+        final nextPos = _moveAlongPath(map, _heroX, _heroY, dx, dy);
+        if (nextPos.dx != _heroX || nextPos.dy != _heroY) {
+          _heroX = nextPos.dx;
+          _heroY = nextPos.dy;
+          _movedDuringHold = true;
+          dirty = true;
+        }
+
+        _walkAnimTimer += dt;
+        if (_walkAnimTimer >= 0.14) {
+          _walkAnimTimer = 0;
+          _heroFrame = (_heroFrame + 1) % 4;
+          dirty = true;
+        }
+
+        _checkMonsterOrGoalEncounter(map);
+      } else {
+        if (_heroAnimState != HeroAnimState.rest) {
+          _heroAnimState = HeroAnimState.rest;
+          _heroFrame = 0;
+          _restAnimTimer = 0;
+          _walkAnimTimer = 0;
+          dirty = true;
+        } else {
+          _restAnimTimer += dt;
+          if (_restAnimTimer >= 0.26) {
+            _restAnimTimer = 0;
+            _heroFrame = (_heroFrame + 1) % 4;
+            dirty = true;
+          }
+        }
+      }
     }
 
     if (dirty && mounted) {
@@ -395,6 +513,9 @@ class _GameplayScreenState extends State<GameplayScreen>
       if (dist <= _monsterTriggerRadius) {
         _activeMonster = monster;
         _buttonDirection = null;
+        _heroAnimState = HeroAnimState.rest;
+        _heroFrame = 0;
+        _restAnimTimer = 0;
         _selectedOptionIndex = null;
         _lastAnswerCorrect = null;
         return;
@@ -407,6 +528,8 @@ class _GameplayScreenState extends State<GameplayScreen>
       if (distToGoal <= _goalTriggerRadius) {
         _isVictory = true;
         _buttonDirection = null;
+        _heroAnimState = HeroAnimState.rest;
+        _heroFrame = 0;
         _coinsEarned += 200;
         _gemsEarned += 20;
         _expEarned += 100;
@@ -416,12 +539,33 @@ class _GameplayScreenState extends State<GameplayScreen>
 
   double hypot(double a, double b) => sqrt(a * a + b * b);
 
+  ({Color primary, Color secondary}) get _heroPowerColors {
+    switch (widget.hero.id) {
+      case 'ryo':
+        return (
+          primary: const Color(0xFFFFD54F),
+          secondary: const Color(0xFFFF6D00),
+        );
+      case 'raven':
+        return (
+          primary: const Color(0xFFFFD54F),
+          secondary: const Color(0xFFFF3D57),
+        );
+      default:
+        return (
+          primary: const Color(0xFFFFD54F),
+          secondary: const Color(0xFF38BDF8),
+        );
+    }
+  }
+
   void _onWordOptionSelected(int index) {
     final monster = _activeMonster;
     if (monster == null || _selectedOptionIndex != null) return;
 
     final picked = monster.options[index];
     final isCorrect = picked == monster.currentWord.english;
+    AudioService.instance.playSelect();
 
     setState(() {
       _selectedOptionIndex = index;
@@ -429,25 +573,61 @@ class _GameplayScreenState extends State<GameplayScreen>
 
       if (isCorrect) {
         _correctAnswers++;
+        _heroAnimState = HeroAnimState.attack;
+        _heroAttackElapsed = 0;
+        _heroFrame = 0;
+
+        final colors = _heroPowerColors;
+        _projectiles.add(
+          _ActiveProjectile(
+            kind: ProjectileKind.heroPower,
+            start: Offset(_heroX, _heroY - 6),
+            end: Offset(monster.worldX, monster.worldY - 6),
+            delay: 0.06,
+            duration: 0.26,
+            primaryColor: colors.primary,
+            secondaryColor: colors.secondary,
+          ),
+        );
+
         final dmg = widget.hero.attack;
         monster.currentHp = max(0, monster.currentHp - dmg);
         _floatingTexts.add(
           _ActiveFloatingText(
             text: '-${dmg.toInt()}',
             color: AppColors.accentGold,
+            fontSize: 12.5,
+            delay: 0.24,
             worldX: monster.worldX,
-            worldY: monster.worldY - 28,
+            worldY: monster.worldY - 30,
           ),
         );
       } else {
         _wrongAnswers++;
+        _projectiles.add(
+          _ActiveProjectile(
+            kind: ProjectileKind.monsterPaper,
+            start: Offset(monster.worldX, monster.worldY - 6),
+            end: Offset(_heroX, _heroY - 4),
+            delay: 0.02,
+            duration: 0.26,
+            primaryColor: const Color(0xFFF6E7C8),
+            secondaryColor: monster.isBoss
+                ? const Color(0xFFAB47BC)
+                : const Color(0xFFE53935),
+            isBoss: monster.isBoss,
+          ),
+        );
+
         final rawDmg = monster.isBoss ? 220.0 : 170.0;
         final mitigated = max(90.0, rawDmg - (widget.hero.defense * 0.45));
         _heroHp = max(0, _heroHp - mitigated);
         _floatingTexts.add(
           _ActiveFloatingText(
-            text: '-${mitigated.toInt()}',
-            color: AppColors.error,
+            text: 'damage taken -${mitigated.toInt()}',
+            color: const Color(0xFFFF5252),
+            fontSize: 8.5,
+            delay: 0.24,
             worldX: _heroX,
             worldY: _heroY - 30,
           ),
@@ -473,8 +653,8 @@ class _GameplayScreenState extends State<GameplayScreen>
           _gemsEarned += monster.isBoss ? 8 : 3;
           _expEarned += monster.isBoss ? 80 : 30;
           _activeMonster = null;
-        } else {
-          // Pick a fresh Spanish word for the next exchange.
+        } else if (isCorrect) {
+          // Pick a fresh Spanish word only when the hero answered correctly.
           final candidates = _topicWords
               .where((w) => w.id != monster.currentWord.id)
               .toList();
@@ -528,9 +708,10 @@ class _GameplayScreenState extends State<GameplayScreen>
       final nextPos = _moveAlongPath(map, _heroX, _heroY, dx, dy);
       setState(() {
         _heroDirection = previous;
+        _heroAnimState = HeroAnimState.rest;
         _heroX = nextPos.dx;
         _heroY = nextPos.dy;
-        _heroFrame = (_heroFrame + 1) % 4;
+        _heroFrame = 0;
         _checkMonsterOrGoalEncounter(map);
       });
     }
@@ -542,7 +723,6 @@ class _GameplayScreenState extends State<GameplayScreen>
       _buttonDirection = null;
       _heldKeys.clear();
     });
-    var openLibrary = false;
     final defeatedCount = _monsters.where((m) => !m.isAlive).length;
     final totalSessionReward = _monsters.fold<int>(
       200,
@@ -571,22 +751,12 @@ class _GameplayScreenState extends State<GameplayScreen>
       totalSessionGems: totalSessionGems,
       totalSessionExp: totalSessionExp,
       onRestartPressed: _retryBattle,
-      onLibraryPressed: () {
-        openLibrary = true;
-      },
       onLobbyPressed: () {
         Navigator.of(context).popUntil(
           (route) => route.isFirst || route.settings.name == AppRoutes.lobby,
         );
       },
     );
-    if (openLibrary && mounted) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => LibraryScreen(initialCategory: widget.topic),
-        ),
-      );
-    }
     if (mounted) {
       setState(() {
         _isPaused = false;
@@ -603,10 +773,21 @@ class _GameplayScreenState extends State<GameplayScreen>
     super.dispose();
   }
 
+  ui.Image? get _activeHeroSheet {
+    switch (_heroAnimState) {
+      case HeroAnimState.walk:
+        return _heroWalkSheet;
+      case HeroAnimState.attack:
+        return _heroAttackSheet ?? _heroRestSheet;
+      case HeroAnimState.rest:
+        return _heroRestSheet ?? _heroWalkSheet;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final map = _map;
-    final heroSheet = _heroSheet;
+    final heroSheet = _activeHeroSheet;
 
     if (_loadError != null) {
       return Scaffold(
@@ -680,7 +861,34 @@ class _GameplayScreenState extends State<GameplayScreen>
                 monsterSheets: _monsterSheets,
                 monsterFrame: _monsterFrame,
                 activeMonster: _activeMonster,
+                projectiles: _projectiles
+                    .where((p) => p.isVisible)
+                    .map(
+                      (p) => CombatProjectile(
+                        kind: p.kind,
+                        start: p.start,
+                        end: p.end,
+                        progress: p.progress,
+                        primaryColor: p.primaryColor,
+                        secondaryColor: p.secondaryColor,
+                        isBoss: p.isBoss,
+                      ),
+                    )
+                    .toList(),
+                impacts: _impacts
+                    .map(
+                      (imp) => CombatImpactEffect(
+                        kind: imp.kind,
+                        center: imp.center,
+                        progress: imp.progress,
+                        primaryColor: imp.primaryColor,
+                        secondaryColor: imp.secondaryColor,
+                        isBoss: imp.isBoss,
+                      ),
+                    )
+                    .toList(),
                 floatingTexts: _floatingTexts
+                    .where((ft) => ft.isVisible)
                     .map(
                       (ft) => FloatingDamageText(
                         text: ft.text,
@@ -688,6 +896,7 @@ class _GameplayScreenState extends State<GameplayScreen>
                         worldX: ft.worldX,
                         worldY: ft.worldY,
                         progress: ft.progress,
+                        fontSize: ft.fontSize,
                       ),
                     )
                     .toList(),
@@ -798,11 +1007,61 @@ class _GameplayScreenState extends State<GameplayScreen>
   }
 }
 
+class _ActiveProjectile {
+  final ProjectileKind kind;
+  final Offset start;
+  final Offset end;
+  final double delay;
+  final double duration;
+  final Color primaryColor;
+  final Color secondaryColor;
+  final bool isBoss;
+  double elapsed = 0;
+
+  _ActiveProjectile({
+    required this.kind,
+    required this.start,
+    required this.end,
+    required this.delay,
+    required this.duration,
+    required this.primaryColor,
+    required this.secondaryColor,
+    this.isBoss = false,
+  });
+
+  bool get isVisible => elapsed >= delay;
+  bool get isComplete => elapsed >= delay + duration;
+  double get progress => ((elapsed - delay) / duration).clamp(0.0, 1.0);
+}
+
+class _ActiveImpact {
+  static const double duration = 0.34;
+
+  final ProjectileKind kind;
+  final Offset center;
+  final Color primaryColor;
+  final Color secondaryColor;
+  final bool isBoss;
+  double elapsed = 0;
+
+  _ActiveImpact({
+    required this.kind,
+    required this.center,
+    required this.primaryColor,
+    required this.secondaryColor,
+    this.isBoss = false,
+  });
+
+  double get progress => (elapsed / duration).clamp(0.0, 1.0);
+}
+
 class _ActiveFloatingText {
-  static const double duration = 0.75;
+  static const double duration = 0.85;
 
   final String text;
   final Color color;
+  final double fontSize;
+  final double delay;
   final double worldX;
   final double worldY;
   double elapsed = 0;
@@ -810,9 +1069,13 @@ class _ActiveFloatingText {
   _ActiveFloatingText({
     required this.text,
     required this.color,
+    this.fontSize = 12.5,
+    this.delay = 0.0,
     required this.worldX,
     required this.worldY,
   });
 
-  double get progress => (elapsed / duration).clamp(0.0, 1.0);
+  bool get isVisible => elapsed >= delay;
+  bool get isComplete => elapsed >= delay + duration;
+  double get progress => ((elapsed - delay) / duration).clamp(0.0, 1.0);
 }

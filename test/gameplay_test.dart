@@ -219,7 +219,17 @@ void main() {
       (item) => item.spanish == spanishTextWidget.data,
     );
 
-    // Find a wrong option and tap it -> hero loses life, monster still alive!
+    final optionsBeforeWrong = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: optionButtons,
+            matching: find.byType(Text),
+          ),
+        )
+        .map((t) => t.data)
+        .toList();
+
+    // Find a wrong option and tap it -> hero loses life, monster still alive, question & options unchanged!
     final wrongWord = defaultSpanishLibraryWords.firstWhere(
       (item) =>
           item.category == LibraryCategory.greetings &&
@@ -231,7 +241,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pump();
 
-    // Still in combat (joystick still hidden), now find and tap the RIGHT answer!
+    // Still in combat (joystick still hidden), question & options must NOT change after wrong guess!
     expect(joystickFinder, findsNothing);
     final nextSpanishWidget = tester.widget<Text>(
       find.byWidgetPredicate(
@@ -240,6 +250,18 @@ void main() {
             defaultSpanishLibraryWords.any((item) => item.spanish == w.data),
       ).first,
     );
+    expect(nextSpanishWidget.data, currentWord.spanish);
+    final optionsAfterWrong = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: optionButtons,
+            matching: find.byType(Text),
+          ),
+        )
+        .map((t) => t.data)
+        .toList();
+    expect(optionsAfterWrong, optionsBeforeWrong);
+
     final nextWord = defaultSpanishLibraryWords.firstWhere(
       (item) => item.spanish == nextSpanishWidget.data,
     );

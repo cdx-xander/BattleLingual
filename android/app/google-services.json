@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "490255397751",
+    "project_id": "battle-lingual-904a4",
+    "storage_bucket": "battle-lingual-904a4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:490255397751:android:76d47a9be2d57f06f1e772",
+        "android_client_info": {
+          "package_name": "com.example.battlelingual"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "490255397751-1hpd58nj3et63l5rg4ig93iucp628s39.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtcV3mrDvriz-i8M_wlEbT7zC9XBpl96E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "490255397751-1hpd58nj3et63l5rg4ig93iucp628s39.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "490255397751-76ke5s88r54c71jdlafc7qqbe7cl7fvq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.battlelingual"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

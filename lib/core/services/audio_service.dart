@@ -36,8 +36,39 @@ abstract class AudioBackend {
 }
 
 class _AudioplayersBackend implements AudioBackend {
+  static final AudioContext _bgmAudioContext = AudioContext(
+    android: const AudioContextAndroid(
+      isSpeakerphoneOn: false,
+      stayAwake: false,
+      contentType: AndroidContentType.music,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.gain,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: const {AVAudioSessionOptions.mixWithOthers},
+    ),
+  );
+
+  static final AudioContext _sfxAudioContext = AudioContext(
+    android: const AudioContextAndroid(
+      isSpeakerphoneOn: false,
+      stayAwake: false,
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: const {AVAudioSessionOptions.mixWithOthers},
+    ),
+  );
+
   final AudioPlayer _bgmPlayer = AudioPlayer();
-  final AudioPlayer _sfxPlayer = AudioPlayer();
+  final List<AudioPlayer> _sfxPlayers = List.generate(3, (_) => AudioPlayer());
+  int _sfxCursor = 0;
+  bool _bgmContextApplied = false;
+  final List<bool> _sfxContextApplied = [false, false, false];
 
   @override
   Stream<void> get onBgmComplete => _bgmPlayer.onPlayerComplete;
@@ -52,12 +83,19 @@ class _AudioplayersBackend implements AudioBackend {
     required bool loop,
   }) async {
     try {
+      if (!_bgmContextApplied) {
+        await _bgmPlayer.setAudioContext(_bgmAudioContext);
+        _bgmContextApplied = true;
+      }
       await _bgmPlayer.stop();
       await _bgmPlayer.setReleaseMode(
         loop ? ReleaseMode.loop : ReleaseMode.release,
       );
       await _bgmPlayer.setVolume(volume.clamp(0.0, 1.0));
-      await _bgmPlayer.play(AssetSource(_stripAssetsPrefix(assetPath)));
+      await _bgmPlayer.play(
+        AssetSource(_stripAssetsPrefix(assetPath)),
+        ctx: _bgmAudioContext,
+      );
     } catch (_) {
       // Ignore platform audio errors on unsupported environments.
     }
@@ -80,10 +118,20 @@ class _AudioplayersBackend implements AudioBackend {
   @override
   Future<void> playSfx(String assetPath, {required double volume}) async {
     try {
-      await _sfxPlayer.stop();
-      await _sfxPlayer.setReleaseMode(ReleaseMode.release);
-      await _sfxPlayer.setVolume(volume.clamp(0.0, 1.0));
-      await _sfxPlayer.play(AssetSource(_stripAssetsPrefix(assetPath)));
+      final slot = _sfxCursor;
+      _sfxCursor = (_sfxCursor + 1) % _sfxPlayers.length;
+      final player = _sfxPlayers[slot];
+      if (!_sfxContextApplied[slot]) {
+        await player.setAudioContext(_sfxAudioContext);
+        _sfxContextApplied[slot] = true;
+      }
+      await player.stop();
+      await player.setReleaseMode(ReleaseMode.release);
+      await player.setVolume(volume.clamp(0.0, 1.0));
+      await player.play(
+        AssetSource(_stripAssetsPrefix(assetPath)),
+        ctx: _sfxAudioContext,
+      );
     } catch (_) {}
   }
 }

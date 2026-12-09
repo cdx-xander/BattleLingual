@@ -30,8 +30,8 @@ class GameplayControls extends StatelessWidget {
     final monster = activeMonster;
     if (monster == null) {
       return Positioned(
-        left: ResponsiveUtils.width(context, 20),
-        bottom: ResponsiveUtils.height(context, 14),
+        left: ResponsiveUtils.width(context, 60),
+        bottom: ResponsiveUtils.height(context, 30),
         child: _VirtualJoystick(
           key: const ValueKey('gameplay_joystick'),
           onDirectionChanged: onDirectionChanged,

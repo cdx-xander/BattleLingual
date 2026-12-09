@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 /// In the Lobby (`inGame: false`), shows audio controls and the looping lobby
 /// track selector. In Gameplay (`inGame: true`), shows only Game Ambience and
 /// SFX controls, current battle session details, and asset action buttons for
-/// Restart, Library, and Lobby.
+/// Restart and Lobby.
 Future<void> showSettingsModal(
   BuildContext context, {
   bool inGame = false,
@@ -30,7 +30,6 @@ Future<void> showSettingsModal(
   int totalSessionGems = 0,
   int totalSessionExp = 0,
   VoidCallback? onRestartPressed,
-  VoidCallback? onLibraryPressed,
   VoidCallback? onLobbyPressed,
 }) {
   return showDialog<void>(
@@ -52,7 +51,6 @@ Future<void> showSettingsModal(
         totalSessionGems: totalSessionGems,
         totalSessionExp: totalSessionExp,
         onRestartPressed: onRestartPressed,
-        onLibraryPressed: onLibraryPressed,
         onLobbyPressed: onLobbyPressed,
       );
     },
@@ -73,7 +71,6 @@ class SettingsModal extends StatelessWidget {
   final int totalSessionGems;
   final int totalSessionExp;
   final VoidCallback? onRestartPressed;
-  final VoidCallback? onLibraryPressed;
   final VoidCallback? onLobbyPressed;
 
   const SettingsModal({
@@ -91,7 +88,6 @@ class SettingsModal extends StatelessWidget {
     this.totalSessionGems = 0,
     this.totalSessionExp = 0,
     this.onRestartPressed,
-    this.onLibraryPressed,
     this.onLobbyPressed,
   });
 
@@ -271,7 +267,7 @@ class SettingsModal extends StatelessWidget {
                   ),
                 ),
 
-                // IN-GAME ASSET ACTION BUTTONS (RESTART, LIBRARY, LOBBY)
+                // IN-GAME ASSET ACTION BUTTONS (RESTART, LOBBY)
                 if (inGame) ...[
                   SizedBox(height: ResponsiveUtils.height(context, 10)),
                   Row(
@@ -286,17 +282,7 @@ class SettingsModal extends StatelessWidget {
                           onRestartPressed?.call();
                         },
                       ),
-                      SizedBox(width: ResponsiveUtils.width(context, 22)),
-                      AppImageButton(
-                        key: const ValueKey('settings_library_btn'),
-                        imagePath: AssetPaths.libraryButton,
-                        height: ResponsiveUtils.height(context, 42),
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          onLibraryPressed?.call();
-                        },
-                      ),
-                      SizedBox(width: ResponsiveUtils.width(context, 22)),
+                      SizedBox(width: ResponsiveUtils.width(context, 28)),
                       AppImageButton(
                         key: const ValueKey('settings_lobby_btn'),
                         imagePath: AssetPaths.lobbyButton,

@@ -12,6 +12,8 @@ class LobbyHero {
   final String name;
   final String gifPath;
   final String walkSheetPath;
+  final String restSheetPath;
+  final String attackSheetPath;
   final int level;
   final double health;
   final double maxHealth;
@@ -25,6 +27,8 @@ class LobbyHero {
     required this.name,
     required this.gifPath,
     this.walkSheetPath = AssetPaths.heroAldricWalkSheet,
+    this.restSheetPath = AssetPaths.heroAldricRestSheet,
+    this.attackSheetPath = AssetPaths.heroAldricAttackSheet,
     this.level = 1,
     required this.health,
     this.maxHealth = 1200,
@@ -45,6 +49,8 @@ class LobbyHero {
       name: name,
       gifPath: gifPath,
       walkSheetPath: walkSheetPath,
+      restSheetPath: restSheetPath,
+      attackSheetPath: attackSheetPath,
       level: level + 1,
       health: (health + healthPerLevel).clamp(0, maxHealth),
       maxHealth: maxHealth,
@@ -63,6 +69,8 @@ const List<LobbyHero> defaultLobbyHeroes = [
     name: 'Aldric',
     gifPath: AssetPaths.heroAldricGif,
     walkSheetPath: AssetPaths.heroAldricWalkSheet,
+    restSheetPath: AssetPaths.heroAldricRestSheet,
+    attackSheetPath: AssetPaths.heroAldricAttackSheet,
     health: 850,
     defense: 120,
     attack: 180,
@@ -72,6 +80,8 @@ const List<LobbyHero> defaultLobbyHeroes = [
     name: 'Ryo',
     gifPath: AssetPaths.heroRyoGif,
     walkSheetPath: AssetPaths.heroRyoWalkSheet,
+    restSheetPath: AssetPaths.heroRyoRestSheet,
+    attackSheetPath: AssetPaths.heroRyoAttackSheet,
     health: 980,
     defense: 145,
     attack: 290,
@@ -81,6 +91,8 @@ const List<LobbyHero> defaultLobbyHeroes = [
     name: 'Raven',
     gifPath: AssetPaths.heroRavenGif,
     walkSheetPath: AssetPaths.heroRavenWalkSheet,
+    restSheetPath: AssetPaths.heroRavenRestSheet,
+    attackSheetPath: AssetPaths.heroRavenAttackSheet,
     health: 920,
     defense: 150,
     attack: 210,

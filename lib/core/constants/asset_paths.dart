@@ -71,23 +71,35 @@ class AssetPaths {
   static const String heroRavenGif =
       'assets/images/hero/hero_gif/Raven-standing.gif';
  
-  // GAMEPLAY SPRITESHEETS  HERO
+  // GAMEPLAY SPRITESHEETS HERO
   static const String heroAldricWalkSheet =
       'assets/images/gameplay/hero_aldric_walk.png';
+  static const String heroAldricRestSheet =
+      'assets/images/gameplay/hero_aldric_rest.png';
+  static const String heroAldricAttackSheet =
+      'assets/images/gameplay/hero_aldric_attack.png';
   static const String heroRyoWalkSheet =
       'assets/images/gameplay/hero_ryo_walk.png';
+  static const String heroRyoRestSheet =
+      'assets/images/gameplay/hero_ryo_rest.png';
+  static const String heroRyoAttackSheet =
+      'assets/images/gameplay/hero_ryo_attack.png';
   static const String heroRavenWalkSheet =
       'assets/images/gameplay/hero_raven_walk.png';
+  static const String heroRavenRestSheet =
+      'assets/images/gameplay/hero_raven_rest.png';
+  static const String heroRavenAttackSheet =
+      'assets/images/gameplay/hero_raven_attack.png';
 
-   // GAMEPLAY SPRITESHEET Monsters
-  static const String monsterSlimeSheet =
-      'assets/images/gameplay/monster_slime.png';
-  static const String monsterGoblinSheet =
-      'assets/images/gameplay/monster_goblin.png';
-  static const String monsterOrcSheet =
-      'assets/images/gameplay/monster_orc.png';
-  static const String monsterDragonSheet =
-      'assets/images/gameplay/monster_dragon.png';
+  // GAMEPLAY SPRITESHEETS MONSTERS
+  static const String miniMonsterStandSheet =
+      'assets/images/gameplay/mini_monster_stand.png';
+  static const String miniMonsterDefeatedSheet =
+      'assets/images/gameplay/mini_monster_defeated.png';
+  static const String bossMonsterStandSheet =
+      'assets/images/gameplay/boss_monster_stand.png';
+  static const String bossMonsterDefeatedSheet =
+      'assets/images/gameplay/boss_monster_defeated.png';
 
   // TILED MAPS
 

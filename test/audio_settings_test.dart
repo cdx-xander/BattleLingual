@@ -1,12 +1,10 @@
 import 'dart:async';
 
-import 'package:battlelingual/app/routes/app_routes.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/features/gameplay/data/map_paths_data.dart';
 import 'package:battlelingual/features/gameplay/screens/gameplay_screen.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
-import 'package:battlelingual/features/library/screens/library_screen.dart';
 import 'package:battlelingual/features/looby/screens/lobby_screen.dart';
 import 'package:battlelingual/features/settings/widgets/settings_modal.dart';
 import 'package:flutter/material.dart';
@@ -161,7 +159,7 @@ void main() {
   });
 
   testWidgets(
-      'Gameplay uses Forest Ambience and in-game Settings shows only Ambience/SFX, session info, asset buttons, and opens selected Library topic',
+      'Gameplay uses Forest Ambience and in-game Settings shows only Ambience/SFX, session info, Restart and Lobby buttons (no Library button)',
       (WidgetTester tester) async {
     const screenSize = Size(874, 402);
     tester.view.physicalSize = screenSize;
@@ -174,9 +172,6 @@ void main() {
     final testMap = battleMapConfigs.first;
     await tester.pumpWidget(
       MaterialApp(
-        routes: {
-          AppRoutes.library: (_) => const LibraryScreen(),
-        },
         home: GameplayScreen(
           topic: LibraryCategory.animals,
           fixedMap: testMap,
@@ -188,7 +183,6 @@ void main() {
       final context = tester.element(find.byType(GameplayScreen));
       await precacheImage(const AssetImage(AssetPaths.settingsButton), context);
       await precacheImage(const AssetImage(AssetPaths.retryButton), context);
-      await precacheImage(const AssetImage(AssetPaths.libraryButton), context);
       await precacheImage(const AssetImage(AssetPaths.lobbyButton), context);
       await precacheImage(const AssetImage(AssetPaths.coinIcon), context);
       await precacheImage(const AssetImage(AssetPaths.gemIcon), context);
@@ -206,6 +200,12 @@ void main() {
 
     expect(spyBackend.bgmCalls.last.path, AssetPaths.musicForestAmbience);
     expect(spyBackend.bgmCalls.last.loop, isTrue);
+
+    // Playing SFX alongside gameplay ambience does not stop BGM.
+    final stopCountBeforeSfx = spyBackend.stopCalls;
+    await AudioService.instance.playSelect();
+    expect(spyBackend.sfxCalls.last, AssetPaths.sfxSelect);
+    expect(spyBackend.stopCalls, stopCountBeforeSfx);
 
     // Adjusting Game Ambience volume updates backend volume live.
     await AudioService.instance.setGameplayAmbienceVolume(0.35);
@@ -243,24 +243,10 @@ void main() {
     expect(imageByAsset(AssetPaths.gemIcon), findsOneWidget);
     expect(imageByAsset(AssetPaths.expIcon), findsOneWidget);
 
-    // Uses image button assets for Restart, Library, and Lobby.
+    // Uses image button assets for Restart and Lobby, with Library button removed.
     expect(find.byKey(const ValueKey('settings_restart_btn')), findsOneWidget);
-    expect(find.byKey(const ValueKey('settings_library_btn')), findsOneWidget);
+    expect(find.byKey(const ValueKey('settings_library_btn')), findsNothing);
     expect(find.byKey(const ValueKey('settings_lobby_btn')), findsOneWidget);
-
-    // Tapping Library asset button opens LibraryScreen pre-selected to Animals!
-    await tester.tap(find.byKey(const ValueKey('settings_library_btn')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump();
-    expect(find.byType(LibraryScreen), findsOneWidget);
-    final libraryWidget =
-        tester.widget<LibraryScreen>(find.byType(LibraryScreen));
-    expect(libraryWidget.initialCategory, LibraryCategory.animals);
-    final firstAnimalWord = defaultSpanishLibraryWords.firstWhere(
-      (item) => item.category == LibraryCategory.animals,
-    );
-    expect(find.text(firstAnimalWord.spanish), findsAtLeastNWidgets(1));
 
     // Popping everything disposes GameplayScreen and resumes Lobby music.
     await tester.pumpWidget(const SizedBox.shrink());
