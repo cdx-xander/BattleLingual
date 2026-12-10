@@ -20,6 +20,7 @@ import 'package:battlelingual/features/gameplay/widgets/battle_map_canvas.dart';
 import 'package:battlelingual/features/gameplay/widgets/gameplay_controls.dart';
 import 'package:battlelingual/features/gameplay/widgets/gameplay_end_overlay.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
+import 'package:battlelingual/features/library/services/library_tts_service.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/settings/widgets/settings_modal.dart';
 import 'package:flutter/material.dart';
@@ -51,7 +52,9 @@ class _GameplayScreenState extends State<GameplayScreen>
 
   final Random _random = Random();
   final FocusNode _focusNode = FocusNode();
+  final LibraryTtsService _ttsService = LibraryTtsService();
   late final Ticker _ticker;
+  String? _speakingMonsterId;
   Duration _lastElapsed = Duration.zero;
 
   LoadedBattleMap? _map;
@@ -110,12 +113,17 @@ class _GameplayScreenState extends State<GameplayScreen>
     super.initState();
     _heroMaxHp = widget.hero.health;
     _heroHp = widget.hero.health;
-    _topicWords = defaultSpanishLibraryWords
-        .where((w) => w.category == widget.topic)
-        .toList();
+    _topicWords = GameStateService.instance.wordsForCategory(widget.topic);
     if (_topicWords.isEmpty) {
       _topicWords = List<LibraryWordItem>.from(defaultSpanishLibraryWords);
     }
+
+    _ttsService.onComplete = () {
+      if (mounted) setState(() => _speakingMonsterId = null);
+    };
+    _ttsService.onError = (_) {
+      if (mounted) setState(() => _speakingMonsterId = null);
+    };
 
     _ticker = createTicker(_onTick);
     AudioService.instance.startGameplayAmbience();
@@ -572,7 +580,9 @@ class _GameplayScreenState extends State<GameplayScreen>
     if (monster == null || _selectedOptionIndex != null) return;
 
     final picked = monster.options[index];
-    final isCorrect = picked == monster.currentWord.english;
+    final answeredWord = monster.currentWord;
+    final isCorrect = picked == answeredWord.english;
+    final wasAliveBefore = monster.isAlive;
     AudioService.instance.playSelect();
 
     setState(() {
@@ -648,6 +658,16 @@ class _GameplayScreenState extends State<GameplayScreen>
       }
     });
 
+    final defeatedThisTurn = wasAliveBefore && !monster.isAlive;
+    unawaited(
+      GameStateService.instance.recordInBattleAnswer(
+        word: answeredWord,
+        isCorrect: isCorrect,
+        currentStreak: _currentStreak,
+        defeatedMonster: defeatedThisTurn,
+      ),
+    );
+
     Timer(const Duration(milliseconds: 380), () {
       if (!mounted) return;
       setState(() {
@@ -716,8 +736,33 @@ class _GameplayScreenState extends State<GameplayScreen>
         coinsEarned: _coinsEarned,
         gemsEarned: _gemsEarned,
         expEarned: _expEarned,
+        alreadyCountedInBattle: true,
       ),
     );
+  }
+
+  Future<void> _speakMonsterWord(BattleMonster monster) async {
+    setState(() => _speakingMonsterId = monster.id);
+    await _ttsService.speak(monster.currentWord.spanish);
+  }
+
+  void _handleMapTapUp(TapUpDetails details, Size viewportSize) {
+    final map = _map;
+    if (map == null || _isVictory || _isDefeat) return;
+    final tappedMonster = BattleMapPainter.findTappedSpeakerMonster(
+      tapScreenPos: details.localPosition,
+      viewportSize: viewportSize,
+      map: map,
+      cameraX: _heroX,
+      cameraY: _heroY,
+      zoom: _zoom,
+      heroX: _heroX,
+      heroY: _heroY,
+      monsters: _monsters,
+    );
+    if (tappedMonster != null) {
+      unawaited(_speakMonsterWord(tappedMonster));
+    }
   }
 
   void _handleDirectionButton(HeroDirection? dir) {
@@ -813,6 +858,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   void dispose() {
     _ticker.dispose();
     _focusNode.dispose();
+    _ttsService.dispose();
     AudioService.instance.resumeLobbyMusic();
     super.dispose();
   }
@@ -883,29 +929,37 @@ class _GameplayScreenState extends State<GameplayScreen>
         }
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // TILED MAP + HERO + MONSTERS CANVAS
-            CustomPaint(
-              painter: BattleMapPainter(
-                map: map,
-                cameraX: _heroX,
-                cameraY: _heroY,
-                zoom: _zoom,
-                heroX: _heroX,
-                heroY: _heroY,
-                heroDirection: _heroDirection,
-                heroFrame: _heroFrame,
-                heroSheet: heroSheet,
-                heroLabel: '${widget.hero.name} Lv.${widget.hero.level}',
-                heroHp: _heroHp,
-                heroMaxHp: _heroMaxHp,
-                monsters: _monsters,
-                monsterSheets: _monsterSheets,
-                monsterFrame: _monsterFrame,
-                activeMonster: _activeMonster,
-                projectiles: _projectiles
+            // TILED MAP + HERO + MONSTERS CANVAS (tappable monster speaker badges)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTapUp: (details) =>
+                      _handleMapTapUp(details, constraints.biggest),
+                  child: CustomPaint(
+                    painter: BattleMapPainter(
+                      map: map,
+                      cameraX: _heroX,
+                      cameraY: _heroY,
+                      zoom: _zoom,
+                      heroX: _heroX,
+                      heroY: _heroY,
+                      heroDirection: _heroDirection,
+                      heroFrame: _heroFrame,
+                      heroSheet: heroSheet,
+                      heroLabel: '${widget.hero.name} Lv.${widget.hero.level}',
+                      heroHp: _heroHp,
+                      heroMaxHp: _heroMaxHp,
+                      monsters: _monsters,
+                      monsterSheets: _monsterSheets,
+                      monsterFrame: _monsterFrame,
+                      activeMonster: _activeMonster,
+                      speakingMonsterId: _speakingMonsterId,
+                      projectiles: _projectiles
                     .where((p) => p.isVisible)
                     .map(
                       (p) => CombatProjectile(
@@ -946,6 +1000,9 @@ class _GameplayScreenState extends State<GameplayScreen>
                     .toList(),
               ),
               child: const SizedBox.expand(),
+            ),
+                );
+              },
             ),
 
             // TOP HUD
@@ -1024,6 +1081,11 @@ class _GameplayScreenState extends State<GameplayScreen>
                 lastAnswerCorrect: _lastAnswerCorrect,
                 onDirectionChanged: _handleDirectionButton,
                 onOptionSelected: _onWordOptionSelected,
+                isSpeaking: _activeMonster != null &&
+                    _speakingMonsterId == _activeMonster!.id,
+                onSpeakWord: _activeMonster == null
+                    ? null
+                    : () => _speakMonsterWord(_activeMonster!),
               ),
 
             // VICTORY / DEFEAT BANNER OVERLAY

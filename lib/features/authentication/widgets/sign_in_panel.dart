@@ -48,7 +48,7 @@ class SignInPanel extends StatelessWidget {
           SizedBox(height: ResponsiveUtils.height(context, 8)),
           AppText(
             text:
-                'Sign in with Google to save progress offline in SQLite and sync safely to Firebase across devices.',
+                'Sign in with Google once to download Spanish lessons to your phone, play offline anytime, and automatically save your progress online.',
             color: AppColors.textPrimary,
             fontSize: ResponsiveUtils.fontSize(context, 13.5),
             textAlign: TextAlign.center,

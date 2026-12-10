@@ -11,6 +11,7 @@ class PlayerProfile {
   final int level;
   final String equippedHeroId;
   final bool onboardingClaimed;
+  final bool tutorialCompleted;
   final bool termsAccepted;
   final DateTime? termsAcceptedAt;
   final bool autoSyncEnabled;
@@ -39,6 +40,7 @@ class PlayerProfile {
     this.level = 1,
     this.equippedHeroId = 'aldric',
     this.onboardingClaimed = false,
+    this.tutorialCompleted = false,
     this.termsAccepted = false,
     this.termsAcceptedAt,
     this.autoSyncEnabled = true,
@@ -71,6 +73,7 @@ class PlayerProfile {
     int? level,
     String? equippedHeroId,
     bool? onboardingClaimed,
+    bool? tutorialCompleted,
     bool? termsAccepted,
     DateTime? termsAcceptedAt,
     bool? autoSyncEnabled,
@@ -100,6 +103,7 @@ class PlayerProfile {
       level: level ?? this.level,
       equippedHeroId: equippedHeroId ?? this.equippedHeroId,
       onboardingClaimed: onboardingClaimed ?? this.onboardingClaimed,
+      tutorialCompleted: tutorialCompleted ?? this.tutorialCompleted,
       termsAccepted: termsAccepted ?? this.termsAccepted,
       termsAcceptedAt: termsAcceptedAt ?? this.termsAcceptedAt,
       autoSyncEnabled: autoSyncEnabled ?? this.autoSyncEnabled,
@@ -132,6 +136,7 @@ class PlayerProfile {
       'level': level,
       'equipped_hero_id': equippedHeroId,
       'onboarding_claimed': onboardingClaimed ? 1 : 0,
+      'tutorial_completed': tutorialCompleted ? 1 : 0,
       'terms_accepted': termsAccepted ? 1 : 0,
       'terms_accepted_at': termsAcceptedAt?.toIso8601String(),
       'auto_sync_enabled': autoSyncEnabled ? 1 : 0,
@@ -163,6 +168,7 @@ class PlayerProfile {
       level: (map['level'] as int?) ?? 1,
       equippedHeroId: (map['equipped_hero_id'] as String?) ?? 'aldric',
       onboardingClaimed: ((map['onboarding_claimed'] as int?) ?? 0) == 1,
+      tutorialCompleted: ((map['tutorial_completed'] as int?) ?? 0) == 1,
       termsAccepted: ((map['terms_accepted'] as int?) ?? 0) == 1,
       termsAcceptedAt: _parseDate(map['terms_accepted_at'] as String?),
       autoSyncEnabled: ((map['auto_sync_enabled'] as int?) ?? 1) == 1,
@@ -419,16 +425,135 @@ class AccountSnapshot {
   final List<HeroProgressRecord> heroes;
   final List<AchievementProgressRecord> achievements;
   final List<BattleReportRecord> battleReports;
+  final List<ActivityLogRecord> recentLogs;
 
   const AccountSnapshot({
     required this.profile,
     required this.heroes,
     required this.achievements,
     required this.battleReports,
+    this.recentLogs = const [],
   });
 }
 
 DateTime? _parseDate(String? raw) {
   if (raw == null || raw.isEmpty) return null;
   return DateTime.tryParse(raw)?.toUtc();
+}
+
+class VocabularyTopicRecord {
+  final String id;
+  final String language;
+  final String label;
+  final String spanishTitle;
+  final int version;
+  final String status;
+  final DateTime updatedAt;
+
+  const VocabularyTopicRecord({
+    required this.id,
+    this.language = 'es',
+    required this.label,
+    required this.spanishTitle,
+    required this.version,
+    this.status = 'published',
+    required this.updatedAt,
+  });
+
+  Map<String, Object?> toSqlMap() => {
+        'id': id,
+        'language': language,
+        'label': label,
+        'spanish_title': spanishTitle,
+        'version': version,
+        'status': status,
+        'updated_at': updatedAt.toIso8601String(),
+      };
+
+  factory VocabularyTopicRecord.fromSqlMap(Map<String, Object?> map) {
+    return VocabularyTopicRecord(
+      id: map['id']! as String,
+      language: (map['language'] as String?) ?? 'es',
+      label: (map['label'] as String?) ?? '',
+      spanishTitle: (map['spanish_title'] as String?) ?? '',
+      version: (map['version'] as int?) ?? 1,
+      status: (map['status'] as String?) ?? 'published',
+      updatedAt:
+          _parseDate(map['updated_at'] as String?) ?? DateTime.now().toUtc(),
+    );
+  }
+}
+
+class VocabularyWordRecord {
+  final String id;
+  final String topicId;
+  final String spanish;
+  final String english;
+  final String phonetic;
+  final String partOfSpeech;
+  final String exampleSpanish;
+  final String exampleEnglish;
+  final bool deeplVerified;
+  final String status;
+  final int wrongCount;
+  final int reviewStage;
+  final DateTime? nextReviewAt;
+  final DateTime? lastAnsweredAt;
+
+  const VocabularyWordRecord({
+    required this.id,
+    required this.topicId,
+    required this.spanish,
+    required this.english,
+    required this.phonetic,
+    required this.partOfSpeech,
+    required this.exampleSpanish,
+    required this.exampleEnglish,
+    this.deeplVerified = false,
+    this.status = 'approved',
+    this.wrongCount = 0,
+    this.reviewStage = 0,
+    this.nextReviewAt,
+    this.lastAnsweredAt,
+  });
+
+  bool get isDueForReview =>
+      wrongCount > 0 &&
+      (nextReviewAt == null || !nextReviewAt!.isAfter(DateTime.now().toUtc()));
+
+  Map<String, Object?> toSqlMap() => {
+        'id': id,
+        'topic_id': topicId,
+        'spanish': spanish,
+        'english': english,
+        'phonetic': phonetic,
+        'part_of_speech': partOfSpeech,
+        'example_spanish': exampleSpanish,
+        'example_english': exampleEnglish,
+        'deepl_verified': deeplVerified ? 1 : 0,
+        'status': status,
+        'wrong_count': wrongCount,
+        'review_stage': reviewStage,
+        'next_review_at': nextReviewAt?.toIso8601String(),
+        'last_answered_at': lastAnsweredAt?.toIso8601String(),
+      };
+
+  factory VocabularyWordRecord.fromSqlMap(Map<String, Object?> map) {
+    return VocabularyWordRecord(
+      id: map['id']! as String,
+      topicId: (map['topic_id'] as String?) ?? 'greetings',
+      spanish: (map['spanish'] as String?) ?? '',
+      english: (map['english'] as String?) ?? '',
+      phonetic: (map['phonetic'] as String?) ?? '',
+      partOfSpeech: (map['part_of_speech'] as String?) ?? 'Word',
+      exampleSpanish: (map['example_spanish'] as String?) ?? '',
+      exampleEnglish: (map['example_english'] as String?) ?? '',
+      deeplVerified: ((map['deepl_verified'] as int?) ?? 0) == 1,
+      status: (map['status'] as String?) ?? 'approved',
+      wrongCount: (map['wrong_count'] as int?) ?? 0,
+      reviewStage: (map['review_stage'] as int?) ?? 0,
+      nextReviewAt: _parseDate(map['next_review_at'] as String?),
+      lastAnsweredAt: _parseDate(map['last_answered_at'] as String?),
+    );
+  }
 }

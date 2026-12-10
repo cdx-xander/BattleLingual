@@ -7,6 +7,7 @@ import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
+import 'package:battlelingual/features/tutorial/widgets/interactive_tutorial_modal.dart';
 import 'package:flutter/material.dart';
 
 /// Opens the Settings modal window.
@@ -130,6 +131,42 @@ class SettingsModal extends StatelessWidget {
                       color: AppColors.accentGold,
                     ),
                     const Spacer(),
+                    AppPaintedButton(
+                      height: ResponsiveUtils.scale(context, 30),
+                      cornerLength: ResponsiveUtils.scale(context, 7),
+                      borderWidth: ResponsiveUtils.scale(context, 1.8),
+                      padding: ResponsiveUtils.paddingSymmetric(
+                        context,
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
+                      backgroundColors: AppColors.paintedGoldBackgroundColor,
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        showInteractiveTutorialModal(
+                          context,
+                          markCompletedOnClose: false,
+                        );
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.help_outline_rounded,
+                            size: ResponsiveUtils.scale(context, 14),
+                            color: AppColors.textOnParchment,
+                          ),
+                          const SizedBox(width: 4),
+                          AppText(
+                            text: 'How to Play',
+                            fontSize: ResponsiveUtils.fontSize(context, 10.5),
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textOnParchment,
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: ResponsiveUtils.width(context, 8)),
                     AppPaintedButton(
                       key: const ValueKey('settings_close'),
                       width: ResponsiveUtils.scale(context, 30),

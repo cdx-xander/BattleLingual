@@ -7,6 +7,7 @@ import 'package:battlelingual/core/services/cloud_sync_service.dart';
 import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/authentication/widgets/terms_privacy_dialog.dart';
+import 'package:battlelingual/features/authentication/widgets/vocabulary_sync_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/sign_in_background.dart';
@@ -69,6 +70,8 @@ class _SignInScreenState extends State<SignInScreen> {
         if (!mounted) return;
         setState(() => _isLoading = false);
         if (resolved.success) {
+          await showVocabularySyncDialog(context);
+          if (!mounted) return;
           Navigator.pushReplacementNamed(context, AppRoutes.lobby);
         } else {
           setState(() => _errorMessage = resolved.errorMessage);
@@ -82,6 +85,8 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() => _isLoading = false);
 
     if (outcome.success) {
+      await showVocabularySyncDialog(context);
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, AppRoutes.lobby);
     } else {
       setState(() {
@@ -169,6 +174,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [

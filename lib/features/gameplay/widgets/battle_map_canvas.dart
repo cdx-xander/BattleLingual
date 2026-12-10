@@ -90,6 +90,7 @@ class BattleMapPainter extends CustomPainter {
   final Map<String, ui.Image> monsterSheets;
   final int monsterFrame;
   final BattleMonster? activeMonster;
+  final String? speakingMonsterId;
   final List<CombatProjectile> projectiles;
   final List<CombatImpactEffect> impacts;
   final List<FloatingDamageText> floatingTexts;
@@ -111,6 +112,7 @@ class BattleMapPainter extends CustomPainter {
     required this.monsterSheets,
     required this.monsterFrame,
     required this.activeMonster,
+    this.speakingMonsterId,
     this.projectiles = const [],
     this.impacts = const [],
     required this.floatingTexts,
@@ -233,6 +235,139 @@ class BattleMapPainter extends CustomPainter {
     }
   }
 
+  /// Resolves the screen-space word+speaker badge bounds for hit-testing taps.
+  static BattleMonster? findTappedSpeakerMonster({
+    required Offset tapScreenPos,
+    required Size viewportSize,
+    required LoadedBattleMap map,
+    required double cameraX,
+    required double cameraY,
+    required double zoom,
+    required double heroX,
+    required double heroY,
+    required List<BattleMonster> monsters,
+  }) {
+    final viewW = viewportSize.width / zoom;
+    final viewH = viewportSize.height / zoom;
+    final maxCamX = max(0.0, map.worldWidth - viewW);
+    final maxCamY = max(0.0, map.worldHeight - viewH);
+    final camLeft = (cameraX - viewW / 2).clamp(0.0, maxCamX);
+    final camTop = (cameraY - viewH / 2).clamp(0.0, maxCamY);
+    final worldTap = Offset(
+      camLeft + tapScreenPos.dx / zoom,
+      camTop + tapScreenPos.dy / zoom,
+    );
+
+    const baseSize = 56.0;
+    final safeTopY = camTop + (56.0 / zoom);
+    final safeBottomY = camTop + viewH - (14.0 / zoom);
+    final safeMinX = camLeft + 44.0;
+    final safeMaxX = max(safeMinX, camLeft + viewW - 44.0);
+
+    for (final monster in monsters) {
+      if (!monster.isAlive) continue;
+      final drawSize = monster.isBoss ? baseSize * 1.24 : baseSize;
+      final layout = _computeMonsterOverlayLayout(
+        monster: monster,
+        drawSize: drawSize,
+        heroX: heroX,
+        heroY: heroY,
+        safeTopY: safeTopY,
+        safeBottomY: safeBottomY,
+        safeMinX: safeMinX,
+        safeMaxX: safeMaxX,
+      );
+      final badgeRect = _measureBadgeWorldRect(
+        text: monster.currentWord.spanish,
+        centerX: layout.badgeCenterX,
+        bottomY: layout.badgeBottomY,
+        fontSize: 11,
+        showSpeaker: true,
+      ).inflate(9.0);
+      if (badgeRect.contains(worldTap)) {
+        return monster;
+      }
+    }
+    return null;
+  }
+
+  static ({
+    double barCenterX,
+    double barTopY,
+    double badgeCenterX,
+    double badgeBottomY,
+  }) _computeMonsterOverlayLayout({
+    required BattleMonster monster,
+    required double drawSize,
+    required double heroX,
+    required double heroY,
+    required double safeTopY,
+    required double safeBottomY,
+    required double safeMinX,
+    required double safeMaxX,
+  }) {
+    final defaultBarTop = monster.worldY - (monster.isBoss ? 46 : 38);
+    final defaultBadgeTop = defaultBarTop - 38;
+    final heroNearX = (heroX - monster.worldX).abs() < 68;
+    final heroAboveMonster =
+        heroNearX && heroY < monster.worldY - 4 && (monster.worldY - heroY) < 96;
+    final heroBelowMonster =
+        heroNearX && heroY > monster.worldY + 4 && (heroY - monster.worldY) < 96;
+    final clippedAtTop = defaultBadgeTop < safeTopY;
+    final belowBarTop = monster.worldY + (drawSize * 0.5) + 14;
+    final belowBadgeBottom = belowBarTop + 34;
+    final fitsBelow = belowBadgeBottom <= safeBottomY;
+
+    final labelCenterX = monster.worldX.clamp(safeMinX, safeMaxX);
+    final placeBelow =
+        (heroAboveMonster || clippedAtTop) && !heroBelowMonster && fitsBelow;
+
+    if (placeBelow) {
+      return (
+        barCenterX: labelCenterX,
+        barTopY: belowBarTop,
+        badgeCenterX: labelCenterX,
+        badgeBottomY: belowBadgeBottom,
+      );
+    }
+
+    final adjustedBarTop =
+        clippedAtTop ? max(defaultBarTop, safeTopY + 38) : defaultBarTop;
+    final shiftedX = (heroAboveMonster && !fitsBelow)
+        ? (heroX <= monster.worldX
+            ? (monster.worldX + 28).clamp(safeMinX, safeMaxX)
+            : (monster.worldX - 28).clamp(safeMinX, safeMaxX))
+        : labelCenterX;
+    return (
+      barCenterX: shiftedX,
+      barTopY: adjustedBarTop,
+      badgeCenterX: shiftedX,
+      badgeBottomY: adjustedBarTop - 16,
+    );
+  }
+
+  static Rect _measureBadgeWorldRect({
+    required String text,
+    required double centerX,
+    required double bottomY,
+    required double fontSize,
+    required bool showSpeaker,
+  }) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    const padX = 7.0;
+    const padY = 3.0;
+    final speakerExtra = showSpeaker ? 16.0 : 0.0;
+    final w = tp.width + padX * 2 + speakerExtra;
+    final h = tp.height + padY * 2;
+    return Rect.fromLTWH(centerX - w / 2, bottomY - h, w, h);
+  }
+
   void _drawMonsters(
     Canvas canvas,
     double camLeft,
@@ -298,78 +433,42 @@ class BattleMapPainter extends CustomPainter {
         canvas.drawImageRect(sheet, srcRect, dstRect, spritePaint);
       }
 
-      // Auto-adjust overhead HP bar & Spanish word badge so they are never
-      // clipped at the top of the screen or overlapped by the hero sprite.
-      final defaultBarTop = monster.worldY - (monster.isBoss ? 46 : 38);
-      final defaultBadgeTop = defaultBarTop - 38;
-      final heroNearX = (heroX - monster.worldX).abs() < 68;
-      final heroAboveMonster =
-          heroNearX && heroY < monster.worldY - 4 && (monster.worldY - heroY) < 96;
-      final heroBelowMonster =
-          heroNearX && heroY > monster.worldY + 4 && (heroY - monster.worldY) < 96;
-      final clippedAtTop = defaultBadgeTop < safeTopY;
-      final belowBarTop = monster.worldY + (drawSize * 0.5) + 14;
-      final belowBadgeBottom = belowBarTop + 34;
-      final fitsBelow = belowBadgeBottom <= safeBottomY;
+      // Auto-adjust overhead HP bar & Spanish word + speaker badge so they are
+      // never clipped at the top of the screen or overlapped by the hero sprite.
+      final layout = _computeMonsterOverlayLayout(
+        monster: monster,
+        drawSize: drawSize,
+        heroX: heroX,
+        heroY: heroY,
+        safeTopY: safeTopY,
+        safeBottomY: safeBottomY,
+        safeMinX: safeMinX,
+        safeMaxX: safeMaxX,
+      );
+      final isSpeaking = speakingMonsterId == monster.id;
 
-      final labelCenterX = monster.worldX.clamp(safeMinX, safeMaxX);
-      final placeBelow =
-          (heroAboveMonster || clippedAtTop) && !heroBelowMonster && fitsBelow;
-
-      if (placeBelow) {
-        _drawMlHealthBar(
-          canvas,
-          centerX: labelCenterX,
-          topY: belowBarTop,
-          width: monster.isBoss ? 72 : 58,
-          currentHp: monster.currentHp,
-          maxHp: monster.maxHp,
-          fillColor: AppColors.error,
-          label: monster.isBoss ? 'BOSS' : monster.name,
-        );
-        _drawBadge(
-          canvas,
-          text: monster.currentWord.spanish,
-          centerX: labelCenterX,
-          bottomY: belowBadgeBottom,
-          bgColor: isActive ? AppColors.accentGold : AppColors.backgroundDark,
-          textColor:
-              isActive ? AppColors.textOnParchment : AppColors.textPrimary,
-          borderColor:
-              isActive ? AppColors.buttonGoldLight : AppColors.accentGold,
-          fontSize: 11,
-        );
-      } else {
-        final adjustedBarTop =
-            clippedAtTop ? max(defaultBarTop, safeTopY + 38) : defaultBarTop;
-        final shiftedX = (heroAboveMonster && !fitsBelow)
-            ? (heroX <= monster.worldX
-                ? (monster.worldX + 28).clamp(safeMinX, safeMaxX)
-                : (monster.worldX - 28).clamp(safeMinX, safeMaxX))
-            : labelCenterX;
-        _drawMlHealthBar(
-          canvas,
-          centerX: shiftedX,
-          topY: adjustedBarTop,
-          width: monster.isBoss ? 72 : 58,
-          currentHp: monster.currentHp,
-          maxHp: monster.maxHp,
-          fillColor: AppColors.error,
-          label: monster.isBoss ? 'BOSS' : monster.name,
-        );
-        _drawBadge(
-          canvas,
-          text: monster.currentWord.spanish,
-          centerX: shiftedX,
-          bottomY: adjustedBarTop - 16,
-          bgColor: isActive ? AppColors.accentGold : AppColors.backgroundDark,
-          textColor:
-              isActive ? AppColors.textOnParchment : AppColors.textPrimary,
-          borderColor:
-              isActive ? AppColors.buttonGoldLight : AppColors.accentGold,
-          fontSize: 11,
-        );
-      }
+      _drawMlHealthBar(
+        canvas,
+        centerX: layout.barCenterX,
+        topY: layout.barTopY,
+        width: monster.isBoss ? 72 : 58,
+        currentHp: monster.currentHp,
+        maxHp: monster.maxHp,
+        fillColor: AppColors.error,
+        label: monster.isBoss ? 'BOSS' : monster.name,
+      );
+      _drawBadge(
+        canvas,
+        text: monster.currentWord.spanish,
+        centerX: layout.badgeCenterX,
+        bottomY: layout.badgeBottomY,
+        bgColor: isActive ? AppColors.accentGold : AppColors.backgroundDark,
+        textColor: isActive ? AppColors.textOnParchment : AppColors.textPrimary,
+        borderColor: isActive ? AppColors.buttonGoldLight : AppColors.accentGold,
+        fontSize: 11,
+        showSpeaker: true,
+        isSpeaking: isSpeaking,
+      );
     }
   }
 
@@ -505,6 +604,8 @@ class BattleMapPainter extends CustomPainter {
     required Color textColor,
     required Color borderColor,
     required double fontSize,
+    bool showSpeaker = false,
+    bool isSpeaking = false,
   }) {
     final tp = TextPainter(
       text: TextSpan(
@@ -518,12 +619,15 @@ class BattleMapPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final padX = 7.0;
-    final padY = 3.0;
-    final w = tp.width + padX * 2;
+    const padX = 7.0;
+    const padY = 3.0;
+    final speakerExtra = showSpeaker ? 16.0 : 0.0;
+    final w = tp.width + padX * 2 + speakerExtra;
     final h = tp.height + padY * 2;
+    final left = centerX - w / 2;
+    final top = bottomY - h;
     final rect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(centerX - w / 2, bottomY - h, w, h),
+      Rect.fromLTWH(left, top, w, h),
       const Radius.circular(6),
     );
 
@@ -539,7 +643,44 @@ class BattleMapPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.3,
     );
-    tp.paint(canvas, Offset(centerX - tp.width / 2, bottomY - h + padY));
+    tp.paint(canvas, Offset(left + padX, top + padY));
+
+    if (showSpeaker) {
+      final iconColor =
+          isSpeaking ? AppColors.highlightCyan : borderColor;
+      final sx = left + padX + tp.width + 5.0;
+      final sy = top + h / 2;
+
+      final cone = Path()
+        ..moveTo(sx, sy - 2.2)
+        ..lineTo(sx + 2.4, sy - 2.2)
+        ..lineTo(sx + 5.0, sy - 4.4)
+        ..lineTo(sx + 5.0, sy + 4.4)
+        ..lineTo(sx + 2.4, sy + 2.2)
+        ..lineTo(sx, sy + 2.2)
+        ..close();
+      canvas.drawPath(cone, Paint()..color = iconColor);
+
+      final wavePaint = Paint()
+        ..color = iconColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset(sx + 5.5, sy), radius: 2.8),
+        -0.75,
+        1.5,
+        false,
+        wavePaint,
+      );
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset(sx + 5.5, sy), radius: 5.0),
+        -0.75,
+        1.5,
+        false,
+        wavePaint,
+      );
+    }
   }
 
   void _drawProjectiles(Canvas canvas) {

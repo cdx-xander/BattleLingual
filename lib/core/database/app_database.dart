@@ -2,16 +2,18 @@ import 'dart:async';
 
 import 'package:battlelingual/core/models/player_data_models.dart';
 import 'package:battlelingual/features/achievements/models/achievement_item.dart';
+import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 /// Relational SQLite database managing player profiles, hero unlocks/levels,
-/// achievements, battle reports, activity/backup/restore logs, and device state.
+/// achievements, battle reports, activity/backup/restore logs, downloaded topics/words,
+/// and device state.
 class AppDatabase {
   static const String _dbName = 'battlelingual_v1.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
   static const Uuid _uuid = Uuid();
 
   static final AppDatabase instance = AppDatabase._();
@@ -44,6 +46,7 @@ class AppDatabase {
           await db.execute('PRAGMA foreign_keys = ON');
         },
         onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
       );
       _db = opened;
       completer.complete(opened);
@@ -78,6 +81,7 @@ class AppDatabase {
         level INTEGER NOT NULL DEFAULT 1 CHECK (level >= 1),
         equipped_hero_id TEXT NOT NULL DEFAULT 'aldric',
         onboarding_claimed INTEGER NOT NULL DEFAULT 0,
+        tutorial_completed INTEGER NOT NULL DEFAULT 0,
         terms_accepted INTEGER NOT NULL DEFAULT 0,
         terms_accepted_at TEXT,
         auto_sync_enabled INTEGER NOT NULL DEFAULT 1,
@@ -164,12 +168,88 @@ class AppDatabase {
       )
     ''');
 
+    await db.execute('''
+      CREATE TABLE vocabulary_topics (
+        id TEXT PRIMARY KEY,
+        language TEXT NOT NULL DEFAULT 'es',
+        label TEXT NOT NULL,
+        spanish_title TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'published',
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE vocabulary_words (
+        id TEXT PRIMARY KEY,
+        topic_id TEXT NOT NULL,
+        spanish TEXT NOT NULL,
+        english TEXT NOT NULL,
+        phonetic TEXT NOT NULL DEFAULT '',
+        part_of_speech TEXT NOT NULL DEFAULT 'Word',
+        example_spanish TEXT NOT NULL DEFAULT '',
+        example_english TEXT NOT NULL DEFAULT '',
+        deepl_verified INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'approved',
+        wrong_count INTEGER NOT NULL DEFAULT 0,
+        review_stage INTEGER NOT NULL DEFAULT 0,
+        next_review_at TEXT,
+        last_answered_at TEXT,
+        FOREIGN KEY (topic_id) REFERENCES vocabulary_topics(id) ON DELETE CASCADE
+      )
+    ''');
+
     await db.execute(
       'CREATE INDEX idx_battle_reports_uid_date ON battle_reports(uid, created_at DESC)',
     );
     await db.execute(
       'CREATE INDEX idx_activity_logs_uid_date ON activity_logs(uid, created_at DESC)',
     );
+    await db.execute(
+      'CREATE INDEX idx_vocab_words_topic ON vocabulary_words(topic_id)',
+    );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        'ALTER TABLE player_profiles ADD COLUMN tutorial_completed INTEGER NOT NULL DEFAULT 0',
+      );
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS vocabulary_topics (
+          id TEXT PRIMARY KEY,
+          language TEXT NOT NULL DEFAULT 'es',
+          label TEXT NOT NULL,
+          spanish_title TEXT NOT NULL,
+          version INTEGER NOT NULL DEFAULT 1,
+          status TEXT NOT NULL DEFAULT 'published',
+          updated_at TEXT NOT NULL
+        )
+      ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS vocabulary_words (
+          id TEXT PRIMARY KEY,
+          topic_id TEXT NOT NULL,
+          spanish TEXT NOT NULL,
+          english TEXT NOT NULL,
+          phonetic TEXT NOT NULL DEFAULT '',
+          part_of_speech TEXT NOT NULL DEFAULT 'Word',
+          example_spanish TEXT NOT NULL DEFAULT '',
+          example_english TEXT NOT NULL DEFAULT '',
+          deepl_verified INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'approved',
+          wrong_count INTEGER NOT NULL DEFAULT 0,
+          review_stage INTEGER NOT NULL DEFAULT 0,
+          next_review_at TEXT,
+          last_answered_at TEXT,
+          FOREIGN KEY (topic_id) REFERENCES vocabulary_topics(id) ON DELETE CASCADE
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_vocab_words_topic ON vocabulary_words(topic_id)',
+      );
+    }
   }
 
   /// Validates and sanitizes a player username before saving.
@@ -322,14 +402,16 @@ class AppDatabase {
         );
       }
 
-      // Ensure all achievement rows exist starting at 0 progress.
+      // Ensure all achievement rows exist; hero collection starts with Aldric (1 hero).
       for (final ach in defaultAchievements) {
+        final initialProgress =
+            (ach.id == 'hero_recruiter' || ach.id == 'legend_roster') ? 1 : 0;
         await txn.insert(
           'player_achievements',
           AchievementProgressRecord(
             uid: uid,
             achievementId: ach.id,
-            currentProgress: 0,
+            currentProgress: initialProgress,
             isClaimed: false,
             updatedAt: now,
           ).toSqlMap(),
@@ -343,11 +425,20 @@ class AppDatabase {
 
   Future<void> saveProfile(PlayerProfile profile) async {
     final db = await database;
-    await db.insert(
+    final map = profile.toSqlMap();
+    final updatedRows = await db.update(
       'player_profiles',
-      profile.toSqlMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      map,
+      where: 'uid = ?',
+      whereArgs: [profile.uid],
     );
+    if (updatedRows == 0) {
+      await db.insert(
+        'player_profiles',
+        map,
+        conflictAlgorithm: ConflictAlgorithm.abort,
+      );
+    }
   }
 
   // ---- Heroes CRUD ----
@@ -504,11 +595,13 @@ class AppDatabase {
     final heroes = await getHeroes(uid);
     final achievements = await getAchievements(uid);
     final reports = await getBattleReports(uid, limit: 100);
+    final logs = await getActivityLogs(uid, limit: 25);
     return AccountSnapshot(
       profile: profile,
       heroes: heroes,
       achievements: achievements,
       battleReports: reports,
+      recentLogs: logs,
     );
   }
 
@@ -517,11 +610,20 @@ class AppDatabase {
     final uid = snapshot.profile.uid;
 
     await db.transaction((txn) async {
-      await txn.insert(
+      final profileMap = snapshot.profile.toSqlMap();
+      final updatedCount = await txn.update(
         'player_profiles',
-        snapshot.profile.toSqlMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace,
+        profileMap,
+        where: 'uid = ?',
+        whereArgs: [uid],
       );
+      if (updatedCount == 0) {
+        await txn.insert(
+          'player_profiles',
+          profileMap,
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
+      }
 
       for (final hero in snapshot.heroes) {
         await txn.insert(
@@ -557,5 +659,193 @@ class AppDatabase {
         existingKeys.add(report.dedupeKey);
       }
     });
+  }
+
+  // ---- Downloaded Topics, Words & Spaced Review CRUD ----
+
+  Future<void> seedDefaultVocabularyIfEmpty() async {
+    final db = await database;
+    final countRows =
+        await db.rawQuery('SELECT COUNT(*) AS cnt FROM vocabulary_words');
+    final existingCount = (countRows.first['cnt'] as int?) ?? 0;
+    if (existingCount > 0) return;
+
+    final now = DateTime.now().toUtc();
+    await db.transaction((txn) async {
+      for (final cat in LibraryCategory.values) {
+        await txn.insert(
+          'vocabulary_topics',
+          VocabularyTopicRecord(
+            id: cat.name,
+            language: 'es',
+            label: cat.label,
+            spanishTitle: cat.spanishTitle,
+            version: 1,
+            status: 'published',
+            updatedAt: now,
+          ).toSqlMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+
+      for (final item in defaultSpanishLibraryWords) {
+        await txn.insert(
+          'vocabulary_words',
+          VocabularyWordRecord(
+            id: item.id,
+            topicId: item.category.name,
+            spanish: item.spanish,
+            english: item.english,
+            phonetic: item.phonetic,
+            partOfSpeech: item.partOfSpeech,
+            exampleSpanish: item.exampleSpanish,
+            exampleEnglish: item.exampleEnglish,
+            deeplVerified: true,
+            status: 'approved',
+          ).toSqlMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+    });
+  }
+
+  Future<List<VocabularyTopicRecord>> getVocabularyTopics() async {
+    final db = await database;
+    final rows = await db.query('vocabulary_topics', orderBy: 'id ASC');
+    return rows.map(VocabularyTopicRecord.fromSqlMap).toList();
+  }
+
+  Future<List<VocabularyWordRecord>> getVocabularyWords({
+    String? topicId,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'vocabulary_words',
+      where: topicId != null ? 'topic_id = ?' : null,
+      whereArgs: topicId != null ? [topicId] : null,
+      orderBy: 'id ASC',
+    );
+    return rows.map(VocabularyWordRecord.fromSqlMap).toList();
+  }
+
+  Future<void> upsertTopicFromCloud(
+    VocabularyTopicRecord topic,
+    List<VocabularyWordRecord> words,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final existingWords = await txn.query(
+        'vocabulary_words',
+        where: 'topic_id = ?',
+        whereArgs: [topic.id],
+      );
+      final reviewStateById = <String, VocabularyWordRecord>{
+        for (final row in existingWords)
+          (row['id']! as String): VocabularyWordRecord.fromSqlMap(row),
+      };
+
+      final topicMap = topic.toSqlMap();
+      final topicUpdated = await txn.update(
+        'vocabulary_topics',
+        topicMap,
+        where: 'id = ?',
+        whereArgs: [topic.id],
+      );
+      if (topicUpdated == 0) {
+        await txn.insert(
+          'vocabulary_topics',
+          topicMap,
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
+      }
+
+      // Remove words deleted by admin/staff in the published topic.
+      final incomingIds = words.map((w) => w.id).toSet();
+      for (final oldId in reviewStateById.keys) {
+        if (!incomingIds.contains(oldId)) {
+          await txn.delete(
+            'vocabulary_words',
+            where: 'id = ?',
+            whereArgs: [oldId],
+          );
+        }
+      }
+
+      for (final word in words) {
+        final prev = reviewStateById[word.id];
+        final mergedWord = VocabularyWordRecord(
+          id: word.id,
+          topicId: topic.id,
+          spanish: word.spanish,
+          english: word.english,
+          phonetic: word.phonetic,
+          partOfSpeech: word.partOfSpeech,
+          exampleSpanish: word.exampleSpanish,
+          exampleEnglish: word.exampleEnglish,
+          deeplVerified: word.deeplVerified,
+          status: word.status,
+          wrongCount: prev?.wrongCount ?? word.wrongCount,
+          reviewStage: prev?.reviewStage ?? word.reviewStage,
+          nextReviewAt: prev?.nextReviewAt ?? word.nextReviewAt,
+          lastAnsweredAt: prev?.lastAnsweredAt ?? word.lastAnsweredAt,
+        );
+        await txn.insert(
+          'vocabulary_words',
+          mergedWord.toSqlMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
+  /// Records spaced review state using intervals [1, 3, 7, 14] days on missed words.
+  Future<void> recordWordReview({
+    required String wordId,
+    required bool isCorrect,
+  }) async {
+    final db = await database;
+    final rows = await db.query(
+      'vocabulary_words',
+      where: 'id = ?',
+      whereArgs: [wordId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return;
+
+    final existing = VocabularyWordRecord.fromSqlMap(rows.first);
+    final now = DateTime.now().toUtc();
+    const intervals = [1, 3, 7, 14];
+
+    late int nextStage;
+    late int nextWrongCount;
+    DateTime? nextReviewAt;
+
+    if (isCorrect) {
+      if (existing.wrongCount > 0) {
+        nextStage = (existing.reviewStage + 1).clamp(0, intervals.length - 1);
+        nextWrongCount = existing.wrongCount;
+        nextReviewAt = now.add(Duration(days: intervals[nextStage]));
+      } else {
+        nextStage = 0;
+        nextWrongCount = 0;
+        nextReviewAt = null;
+      }
+    } else {
+      nextWrongCount = existing.wrongCount + 1;
+      nextStage = 0;
+      nextReviewAt = now;
+    }
+
+    await db.update(
+      'vocabulary_words',
+      {
+        'wrong_count': nextWrongCount,
+        'review_stage': nextStage,
+        'next_review_at': nextReviewAt?.toIso8601String(),
+        'last_answered_at': now.toIso8601String(),
+      },
+      where: 'id = ?',
+      whereArgs: [wordId],
+    );
   }
 }

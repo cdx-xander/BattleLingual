@@ -68,8 +68,8 @@ class AchievementsSummaryPanel extends StatelessWidget {
                       maxLines: 1,
                     ),
                     AppText(
-                      text: '$completedCount / $totalCount Completed',
-                      fontSize: ResponsiveUtils.fontSize(context, 12.5),
+                      text: '$completedCount / $totalCount Completed (${(progress * 100).round()}%)',
+                      fontSize: ResponsiveUtils.fontSize(context, 12),
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
                       maxLines: 1,

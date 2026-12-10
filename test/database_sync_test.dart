@@ -4,6 +4,7 @@ import 'package:battlelingual/core/database/app_database.dart';
 import 'package:battlelingual/core/services/cloud_sync_service.dart';
 import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/features/authentication/screens/sign_in_screen.dart';
+import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:battlelingual/features/looby/screens/lobby_screen.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +14,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 class _FakeCloudBackend implements CloudBackend {
   AuthAccountInfo? authUser;
   final Map<String, Map<String, dynamic>> docs = {};
+  final List<Map<String, dynamic>> publishedTopics = [];
   final List<Map<String, dynamic>> securityReports = [];
   final StreamController<bool> connectivityCtrl =
       StreamController<bool>.broadcast();
   final Map<String, StreamController<Map<String, dynamic>?>> docWatchers = {};
+  final StreamController<List<Map<String, dynamic>>> topicsWatchCtrl =
+      StreamController<List<Map<String, dynamic>>>.broadcast();
   bool online = true;
 
   @override
@@ -76,6 +80,14 @@ class _FakeCloudBackend implements CloudBackend {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> fetchPublishedTopics() async =>
+      List<Map<String, dynamic>>.from(publishedTopics);
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchPublishedTopics() =>
+      topicsWatchCtrl.stream;
+
+  @override
   Future<bool> hasInternetAccess() async => online;
 
   @override
@@ -93,8 +105,16 @@ class _FakeCloudBackend implements CloudBackend {
     docWatchers[uid]?.add(Map<String, dynamic>.from(updated));
   }
 
+  void emitLivePublishedTopics(List<Map<String, dynamic>> topics) {
+    publishedTopics
+      ..clear()
+      ..addAll(topics);
+    topicsWatchCtrl.add(topics);
+  }
+
   void dispose() {
     connectivityCtrl.close();
+    topicsWatchCtrl.close();
     for (final c in docWatchers.values) {
       c.close();
     }
@@ -147,6 +167,10 @@ void main() {
       expect(gs.isHeroUnlocked('aldric'), isTrue);
       expect(gs.isHeroUnlocked('raven'), isFalse);
       expect(gs.isHeroUnlocked('ryo'), isFalse);
+
+      // Initial collection achievements reflect 1 unlocked hero (Aldric)
+      final recruiter = gs.achievements.firstWhere((a) => a.id == 'hero_recruiter');
+      expect(recruiter.currentProgress, 1);
 
       // Name validation
       final invalidNameErr = await gs.claimOnboardingGift(' ');
@@ -210,7 +234,7 @@ void main() {
 
       // Claim first_blood achievement (+500 coins) & guard duplicate claim
       final claim1 = await gs.claimAchievement('first_blood');
-      expect(claim1.success, isTrue);
+      expect(claim1.success, isTrue, reason: claim1.message);
       expect(gs.coins, 1250);
       final claimDup = await gs.claimAchievement('first_blood');
       expect(claimDup.success, isFalse);
@@ -223,13 +247,141 @@ void main() {
       expect(found.length, 1);
       await gs.deleteBattleReport(found.first.id!);
       expect(gs.battleReports, isEmpty);
+
+      // Backup state before simulating Device B login
+      await gs.backupNow();
+      expect(
+        cloudBackend.docs['uid_alice']!['achievements']['first_blood']['isClaimed'],
+        isTrue,
+      );
+
+      // Simulate Device B fresh phone signing into same account -> claimed achievement persists!
+      await AppDatabase.instance.resetForTesting(path: inMemoryDatabasePath);
+      await GameStateService.instance.resetForTesting();
+      final gsDeviceB = GameStateService.instance;
+      await gsDeviceB.initialize();
+      await gsDeviceB.signInWithGoogle(
+        termsAccepted: true,
+        forceTakeOver: true,
+      );
+      final firstBloodOnDeviceB = gsDeviceB.achievements.firstWhere(
+        (a) => a.id == 'first_blood',
+      );
+      expect(firstBloodOnDeviceB.isClaimed, isTrue);
+      expect(firstBloodOnDeviceB.currentProgress, 1);
+
+      // Real-time mid-battle progress increments achievement % before battle ends
+      final word = gsDeviceB.wordsForCategory(LibraryCategory.greetings).first;
+      await gsDeviceB.recordInBattleAnswer(
+        word: word,
+        isCorrect: true,
+        currentStreak: 1,
+        defeatedMonster: true,
+      );
+      final apprentice = gsDeviceB.achievements.firstWhere(
+        (a) => a.id == 'word_apprentice',
+      );
+      expect(apprentice.currentProgress, 11);
+    });
+
+    test('downloads versioned cloud topics, auto-adds live staff words, and schedules missed words', () async {
+      final gs = GameStateService.instance;
+      await gs.initialize();
+
+      cloudBackend.publishedTopics.add({
+        'id': 'greetings',
+        'language': 'es',
+        'label': 'Greetings',
+        'spanishTitle': 'Saludos',
+        'version': 5,
+        'status': 'published',
+        'words': [
+          {
+            'id': 'cloud_greet_1',
+            'spanish': '¿Cómo estás?',
+            'english': 'How are you?',
+            'phonetic': 'KOH-moh ehs-TAHS',
+            'partOfSpeech': 'Greeting',
+            'exampleSpanish': '¡Hola! ¿Cómo estás?',
+            'exampleEnglish': 'Hello! How are you?',
+            'deeplVerified': true,
+            'status': 'approved',
+          },
+          {
+            'id': 'cloud_greet_2',
+            'spanish': 'Mucho gusto',
+            'english': 'Nice to meet you',
+            'phonetic': 'MOO-choh GOOS-toh',
+            'partOfSpeech': 'Greeting',
+            'exampleSpanish': 'Mucho gusto, amigo.',
+            'exampleEnglish': 'Nice to meet you, friend.',
+            'deeplVerified': true,
+            'status': 'approved',
+          },
+        ],
+      });
+
+      final syncReport = await gs.syncVocabularyFromCloud();
+      expect(syncReport.downloadedWords, greaterThanOrEqualTo(2));
+
+      final words = gs.wordsForCategory(LibraryCategory.greetings);
+      expect(words.any((w) => w.spanish == '¿Cómo estás?'), isTrue);
+
+      // Live Firestore push while player is online auto-adds staff's new word
+      cloudBackend.emitLivePublishedTopics([
+        {
+          'id': 'greetings',
+          'language': 'es',
+          'label': 'Greetings',
+          'spanishTitle': 'Saludos',
+          'version': 6,
+          'status': 'published',
+          'words': [
+            {
+              'id': 'cloud_greet_live',
+              'spanish': 'Bienvenido',
+              'english': 'Welcome',
+              'phonetic': 'bee-ehn-veh-NEE-doh',
+              'partOfSpeech': 'Greeting',
+              'exampleSpanish': '¡Bienvenido a nuestra clase!',
+              'exampleEnglish': 'Welcome to our class!',
+              'deeplVerified': true,
+              'status': 'approved',
+            },
+            {
+              'id': 'cloud_greet_2',
+              'spanish': 'Mucho gusto',
+              'english': 'Nice to meet you',
+              'phonetic': 'MOO-choh GOOS-toh',
+              'partOfSpeech': 'Greeting',
+              'exampleSpanish': 'Mucho gusto, amigo.',
+              'exampleEnglish': 'Nice to meet you, friend.',
+              'deeplVerified': true,
+              'status': 'approved',
+            },
+          ],
+        },
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(
+        gs.libraryWords.any((w) => w.spanish == 'Bienvenido'),
+        isTrue,
+      );
+
+      // Missing a word marks it due first for spaced review on next round
+      final missedWord =
+          gs.wordsForCategory(LibraryCategory.greetings).firstWhere(
+                (w) => w.spanish == 'Mucho gusto',
+              );
+      await gs.recordInBattleAnswer(word: missedWord, isCorrect: false);
+      final reordered = gs.wordsForCategory(LibraryCategory.greetings);
+      expect(reordered.first.spanish, 'Mucho gusto');
     });
 
     test('prevents simultaneous 2-device play and merges offline progress with cloud', () async {
       final gs = GameStateService.instance;
       await gs.initialize();
 
-      // Simulate Device B currently holding live session lock on Firestore
       cloudBackend.docs['uid_alice'] = {
         'uid': 'uid_alice',
         'email': 'alice@example.com',
@@ -247,21 +399,22 @@ void main() {
         'updatedAt': DateTime.now().toUtc().toIso8601String(),
       };
 
-      // Signing in from current device detects 2-device conflict
       final conflictOutcome = await gs.signInWithGoogle(termsAccepted: true);
       expect(conflictOutcome.success, isFalse);
       expect(conflictOutcome.conflict, isNotNull);
       expect(conflictOutcome.conflict!.otherDeviceName, 'Pova 7 4G');
 
-      // Taking over session merges cloud data and grabs lock
       final takeover = await gs.resolvePendingSignInTakeOver();
-      expect(takeover.success, isTrue);
+      expect(takeover.success, isTrue, reason: takeover.errorMessage);
       expect(gs.coins, 800);
       expect(gs.gems, 250);
       expect(gs.onboardingClaimed, isTrue);
       expect(cloudBackend.docs['uid_alice']!['activeDeviceId'], gs.deviceId);
+      expect(
+        gs.activityLogs.any((l) => l.eventType == 'device_transfer'),
+        isTrue,
+      );
 
-      // Offline play while internet disconnects -> earns +300 coins
       cloudBackend.online = false;
       cloudBackend.connectivityCtrl.add(false);
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -283,14 +436,12 @@ void main() {
       );
       expect(gs.coins, 1100);
 
-      // Restore internet -> manual/auto backup syncs merged totals cleanly
       cloudBackend.online = true;
       final backup = await gs.backupNow();
       expect(backup.success, isTrue);
       expect(cloudBackend.docs['uid_alice']!['coins'], 1100);
       expect(gs.lastBackupAt, isNotNull);
 
-      // Simulate another device stealing session lock in real time
       cloudBackend.emitRemoteDeviceTakeover(
         'uid_alice',
         'third_device_id',
@@ -300,26 +451,46 @@ void main() {
       expect(gs.activeConflictDeviceName, 'Pixel 9');
     });
 
-    testWidgets('Lobby shows first-enter gift modal then clickable profile hub', (tester) async {
+    testWidgets('Lobby shows first-enter gift modal, beginner guide, and clickable profile hub', (tester) async {
       tester.view.physicalSize = const Size(1280, 720);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final gs = GameStateService.instance;
-      await gs.initialize();
-      await gs.signInWithGoogle(termsAccepted: true);
+      await tester.runAsync(() async {
+        await gs.initialize();
+        await gs.signInWithGoogle(termsAccepted: true);
+      });
 
       await tester.pumpWidget(
         const MaterialApp(home: LobbyScreen()),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
 
       // First-enter onboarding modal appears immediately
       expect(find.text('Welcome to BattleLingual!'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Nova');
-      await tester.tap(find.text('Claim 500 Coins & 100 Gems'));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Claim 500 Coins & 100 Gems'));
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Claim 500 Coins & 100 Gems'));
+        await tester.pump(const Duration(milliseconds: 200));
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      });
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump(const Duration(milliseconds: 250));
+
+      // Beginner tutorial automatically follows for brand-new players
+      expect(
+        find.text('Welcome! How to Learn Spanish Here'),
+        findsOneWidget,
+      );
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Skip'));
+        await tester.pump(const Duration(milliseconds: 200));
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      });
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(gs.username, 'Nova');
       expect(gs.coins, 500);
@@ -327,10 +498,10 @@ void main() {
       expect(find.text('500'), findsOneWidget);
       expect(find.text('100'), findsOneWidget);
 
-      // Click user profile -> opens Profile & Sync Hub modal
+      // Click user profile -> opens Player Profile & Cloud Backup modal
       await tester.tap(find.text('Nova'));
-      await tester.pumpAndSettle();
-      expect(find.text('Adventurer Profile & Sync Hub'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Player Profile & Cloud Backup'), findsOneWidget);
       expect(
         find.text('Auto-sync when internet connection is detected'),
         findsOneWidget,
@@ -338,9 +509,11 @@ void main() {
 
       // Switch to Backup & Logs tab
       await tester.tap(find.text('Backup & Logs'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Last Cloud Backup'), findsOneWidget);
       expect(find.text('Last Cloud Restore'), findsOneWidget);
+
+      await tester.runAsync(() => gs.resetForTesting());
     });
 
     testWidgets('SignInScreen blocks sign-in until Terms checkbox is checked', (tester) async {
@@ -352,10 +525,10 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: SignInScreen()),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
 
       await tester.tap(find.text('Continue with Google'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(
         find.text(

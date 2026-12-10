@@ -15,6 +15,8 @@ class GameplayControls extends StatelessWidget {
   final bool? lastAnswerCorrect;
   final ValueChanged<HeroDirection?> onDirectionChanged;
   final ValueChanged<int> onOptionSelected;
+  final VoidCallback? onSpeakWord;
+  final bool isSpeaking;
 
   const GameplayControls({
     super.key,
@@ -23,6 +25,8 @@ class GameplayControls extends StatelessWidget {
     required this.lastAnswerCorrect,
     required this.onDirectionChanged,
     required this.onOptionSelected,
+    this.onSpeakWord,
+    this.isSpeaking = false,
   });
 
   @override
@@ -48,6 +52,8 @@ class GameplayControls extends StatelessWidget {
         selectedOptionIndex: selectedOptionIndex,
         lastAnswerCorrect: lastAnswerCorrect,
         onOptionSelected: onOptionSelected,
+        onSpeakWord: onSpeakWord,
+        isSpeaking: isSpeaking,
       ),
     );
   }
@@ -207,6 +213,8 @@ class _WordOptionsBar extends StatelessWidget {
   final int? selectedOptionIndex;
   final bool? lastAnswerCorrect;
   final ValueChanged<int> onOptionSelected;
+  final VoidCallback? onSpeakWord;
+  final bool isSpeaking;
 
   const _WordOptionsBar({
     super.key,
@@ -214,6 +222,8 @@ class _WordOptionsBar extends StatelessWidget {
     required this.selectedOptionIndex,
     required this.lastAnswerCorrect,
     required this.onOptionSelected,
+    this.onSpeakWord,
+    this.isSpeaking = false,
   });
 
   @override
@@ -254,6 +264,37 @@ class _WordOptionsBar extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: AppColors.accentGold,
                 ),
+                if (onSpeakWord != null) ...[
+                  SizedBox(width: ResponsiveUtils.width(context, 5)),
+                  InkWell(
+                    key: const ValueKey('gameplay_word_speaker'),
+                    onTap: onSpeakWord,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: (isSpeaking
+                                ? AppColors.highlightCyan
+                                : AppColors.accentGold)
+                            .withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSpeaking
+                              ? AppColors.highlightCyan
+                              : AppColors.accentGold,
+                          width: 1,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.volume_up_rounded,
+                        size: ResponsiveUtils.scale(context, 14),
+                        color: isSpeaking
+                            ? AppColors.highlightCyan
+                            : AppColors.accentGold,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

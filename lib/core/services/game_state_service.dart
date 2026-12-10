@@ -6,6 +6,7 @@ import 'package:battlelingual/core/database/app_database.dart';
 import 'package:battlelingual/core/models/player_data_models.dart';
 import 'package:battlelingual/core/services/cloud_sync_service.dart';
 import 'package:battlelingual/features/achievements/models/achievement_item.dart';
+import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
 import 'package:flutter/foundation.dart';
@@ -45,6 +46,20 @@ class SyncResult {
   const SyncResult({required this.success, required this.message});
 }
 
+class VocabularySyncProgress {
+  final double progress;
+  final String status;
+  final int downloadedTopics;
+  final int downloadedWords;
+
+  const VocabularySyncProgress({
+    required this.progress,
+    required this.status,
+    required this.downloadedTopics,
+    required this.downloadedWords,
+  });
+}
+
 /// Central offline-first state coordinator backed by SQLite + Firebase Sync.
 class GameStateService extends ChangeNotifier {
   static final GameStateService instance = GameStateService._();
@@ -66,9 +81,13 @@ class GameStateService extends ChangeNotifier {
   List<AchievementProgressRecord> _achievementRecords = [];
   List<BattleReportRecord> _battleReports = [];
   List<ActivityLogRecord> _activityLogs = [];
+  List<VocabularyTopicRecord> _vocabTopics = [];
+  List<VocabularyWordRecord> _vocabWords = [];
 
+  Future<void> _syncQueue = Future<void>.value();
   StreamSubscription<bool>? _connectivitySub;
   StreamSubscription<Map<String, dynamic>?>? _cloudWatchSub;
+  StreamSubscription<List<Map<String, dynamic>>>? _topicsWatchSub;
   Timer? _heartbeatTimer;
 
   GameStateService._();
@@ -98,6 +117,7 @@ class GameStateService extends ChangeNotifier {
   int get level => _profile?.level ?? 1;
   String get equippedHeroId => _profile?.equippedHeroId ?? 'aldric';
   bool get onboardingClaimed => _profile?.onboardingClaimed ?? false;
+  bool get tutorialCompleted => _profile?.tutorialCompleted ?? false;
   bool get autoSyncEnabled => _profile?.autoSyncEnabled ?? true;
   bool get termsAccepted => _profile?.termsAccepted ?? false;
   DateTime? get lastBackupAt => _profile?.lastBackupAt;
@@ -171,13 +191,76 @@ class GameStateService extends ChangeNotifier {
     return defaultAchievements.map((base) {
       final record = map[base.id];
       if (record == null) {
-        return base.copyWith(currentProgress: 0, isClaimed: false);
+        final initial =
+            (base.id == 'hero_recruiter' || base.id == 'legend_roster') ? 1 : 0;
+        return base.copyWith(currentProgress: initial, isClaimed: false);
       }
       return base.copyWith(
         currentProgress: record.currentProgress,
         isClaimed: record.isClaimed,
       );
     }).toList();
+  }
+
+  List<VocabularyTopicRecord> get vocabTopics => List.unmodifiable(_vocabTopics);
+
+  /// Returns downloaded lessons stored on this phone (with starter offline words fallback).
+  List<LibraryWordItem> get libraryWords {
+    if (_vocabWords.isEmpty) {
+      return List<LibraryWordItem>.from(defaultSpanishLibraryWords);
+    }
+    return _vocabWords.map(_toLibraryWordItem).toList();
+  }
+
+  /// Returns words for a given topic, prioritizing missed words due for review.
+  List<LibraryWordItem> wordsForCategory(LibraryCategory category) {
+    final matchingRecords = _vocabWords
+        .where((w) => w.topicId == category.name && w.status == 'approved')
+        .toList();
+    if (matchingRecords.isEmpty) {
+      return defaultSpanishLibraryWords
+          .where((w) => w.category == category)
+          .toList();
+    }
+
+    matchingRecords.sort((a, b) {
+      final aDue = a.isDueForReview ? 0 : 1;
+      final bDue = b.isDueForReview ? 0 : 1;
+      if (aDue != bDue) return aDue.compareTo(bDue);
+      return b.wrongCount.compareTo(a.wrongCount);
+    });
+    return matchingRecords.map(_toLibraryWordItem).toList();
+  }
+
+  LibraryWordItem _toLibraryWordItem(VocabularyWordRecord rec) {
+    final cat = LibraryCategory.values.firstWhere(
+      (c) => c.name == rec.topicId,
+      orElse: () => LibraryCategory.greetings,
+    );
+    return LibraryWordItem(
+      id: rec.id,
+      category: cat,
+      spanish: rec.spanish,
+      english: rec.english,
+      phonetic: rec.phonetic,
+      partOfSpeech: rec.partOfSpeech,
+      exampleSpanish: rec.exampleSpanish,
+      exampleEnglish: rec.exampleEnglish,
+      isMastered: rec.wrongCount == 0 && rec.reviewStage > 0,
+    );
+  }
+
+  Future<T> _enqueueSync<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _syncQueue = _syncQueue.then((_) async {
+      try {
+        final result = await action();
+        if (!completer.isCompleted) completer.complete(result);
+      } catch (e, st) {
+        if (!completer.isCompleted) completer.completeError(e, st);
+      }
+    });
+    return completer.future;
   }
 
   Future<void> resetForTesting() async {
@@ -196,13 +279,19 @@ class GameStateService extends ChangeNotifier {
     _achievementRecords = [];
     _battleReports = [];
     _activityLogs = [];
+    _vocabTopics = [];
+    _vocabWords = [];
+    _syncQueue = Future<void>.value();
     notifyListeners();
   }
 
-  /// Boots local SQLite state cleanly (works completely offline) and attaches
-  /// connectivity/cloud session watchers when signed in.
+  /// Boots saved data on this phone cleanly (works offline) and attaches
+  /// cloud sync + live lesson listeners when online.
   Future<void> initialize() async {
     if (_initialized) return;
+
+    await _db.seedDefaultVocabularyIfEmpty();
+    await _reloadVocab();
 
     _deviceId = await _db.getOrCreateDeviceId();
     final activeUid = await _db.getActiveUid();
@@ -230,6 +319,7 @@ class GameStateService extends ChangeNotifier {
         unawaited(_autoSyncOnStartup());
       }
     }
+    _startPublishedTopicsWatcher();
 
     _initialized = true;
     notifyListeners();
@@ -267,12 +357,104 @@ class GameStateService extends ChangeNotifier {
     _activityLogs = await _db.getActivityLogs(uid, limit: 120);
   }
 
+  Future<void> _reloadVocab() async {
+    _vocabTopics = await _db.getVocabularyTopics();
+    _vocabWords = await _db.getVocabularyWords();
+  }
+
+  void _startPublishedTopicsWatcher() {
+    _topicsWatchSub?.cancel();
+    _topicsWatchSub = _cloud.backend.watchPublishedTopics().listen((rawTopics) {
+      if (rawTopics.isEmpty) return;
+      unawaited(_ingestPublishedTopics(rawTopics));
+    });
+  }
+
+  Future<({int topics, int words})> _ingestPublishedTopics(
+    List<Map<String, dynamic>> rawTopics,
+  ) async {
+    final localTopics = {
+      for (final t in await _db.getVocabularyTopics()) t.id: t,
+    };
+    int updatedTopics = 0;
+    int updatedWords = 0;
+
+    for (final raw in rawTopics) {
+      final topicId = (raw['id'] as String?) ?? '';
+      if (topicId.isEmpty) continue;
+      final cloudVersion = (raw['version'] as int?) ?? 1;
+      final localVersion = localTopics[topicId]?.version ?? 0;
+      final rawWords = (raw['words'] as List?) ?? const [];
+
+      final parsedWords = _parseCloudWords(topicId, rawWords);
+      if (parsedWords.isEmpty) continue;
+
+      final existingCount = _vocabWords
+          .where((w) => w.topicId == topicId)
+          .length;
+      if (cloudVersion > localVersion ||
+          localTopics[topicId] == null ||
+          parsedWords.length != existingCount) {
+        await _db.upsertTopicFromCloud(
+          VocabularyTopicRecord(
+            id: topicId,
+            language: (raw['language'] as String?) ?? 'es',
+            label: (raw['label'] as String?) ?? topicId,
+            spanishTitle: (raw['spanishTitle'] as String?) ?? '',
+            version: cloudVersion,
+            status: 'published',
+            updatedAt: DateTime.now().toUtc(),
+          ),
+          parsedWords,
+        );
+        updatedTopics++;
+        updatedWords += parsedWords.length;
+      }
+    }
+
+    if (updatedTopics > 0) {
+      await _reloadVocab();
+      notifyListeners();
+    }
+    return (topics: updatedTopics, words: updatedWords);
+  }
+
+  List<VocabularyWordRecord> _parseCloudWords(
+    String topicId,
+    List<dynamic> rawWords,
+  ) {
+    final parsed = <VocabularyWordRecord>[];
+    for (final item in rawWords) {
+      if (item is! Map) continue;
+      final m = item.cast<String, dynamic>();
+      if ((m['status'] as String?) != 'approved') continue;
+      parsed.add(
+        VocabularyWordRecord(
+          id: (m['id'] as String?) ?? '${topicId}_${parsed.length + 1}',
+          topicId: topicId,
+          spanish: (m['spanish'] as String?) ?? '',
+          english: (m['english'] as String?) ?? '',
+          phonetic: (m['phonetic'] as String?) ?? '',
+          partOfSpeech: (m['partOfSpeech'] as String?) ?? 'Word',
+          exampleSpanish: (m['exampleSpanish'] as String?) ?? '',
+          exampleEnglish: (m['exampleEnglish'] as String?) ?? '',
+          deeplVerified: (m['deeplVerified'] as bool?) ?? false,
+          status: 'approved',
+        ),
+      );
+    }
+    return parsed;
+  }
+
   void _startConnectivityWatcher() {
     _connectivitySub?.cancel();
     _connectivitySub = _cloud.backend.onConnectivityChanged.listen((online) {
       final changed = _isOnline != online;
       _isOnline = online;
       if (changed) notifyListeners();
+      if (online) {
+        unawaited(syncVocabularyFromCloud());
+      }
       if (online &&
           _profile != null &&
           _profile!.autoSyncEnabled &&
@@ -347,6 +529,8 @@ class GameStateService extends ChangeNotifier {
   void _stopCloudWatchers() {
     _cloudWatchSub?.cancel();
     _cloudWatchSub = null;
+    _topicsWatchSub?.cancel();
+    _topicsWatchSub = null;
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
   }
@@ -477,7 +661,27 @@ class GameStateService extends ChangeNotifier {
       }
     }
 
-    // Write session lock & initial snapshot to Firestore.
+    // Record device transfer if signing in on a different phone than last active.
+    final prevCloudDevice = cloudDoc?['activeDeviceId'] as String?;
+    final prevCloudDeviceName = cloudDoc?['activeDeviceName'] as String?;
+    if (prevCloudDevice != null &&
+        prevCloudDevice.isNotEmpty &&
+        prevCloudDevice != _deviceId) {
+      await _db.insertActivityLog(
+        ActivityLogRecord(
+          uid: auth.uid,
+          eventType: 'device_transfer',
+          title: 'Transferred to This Device',
+          details:
+              'Moved active play from ${prevCloudDeviceName ?? "previous device"} to ${_cloud.currentDeviceName}.',
+          deviceId: _deviceId,
+          status: 'warning',
+          createdAt: now,
+        ),
+      );
+    }
+
+    // Write session lock & initial snapshot to cloud backup.
     try {
       final freshSnapshot = await _db.exportSnapshot(auth.uid);
       if (freshSnapshot != null) {
@@ -495,6 +699,7 @@ class GameStateService extends ChangeNotifier {
               heroes: freshSnapshot.heroes,
               achievements: freshSnapshot.achievements,
               battleReports: freshSnapshot.battleReports,
+              recentLogs: freshSnapshot.recentLogs,
             ),
             deviceId: _deviceId!,
             sessionToken: _sessionToken!,
@@ -503,7 +708,7 @@ class GameStateService extends ChangeNotifier {
         );
       }
     } catch (_) {
-      // Offline or Firestore write delayed — still signed in locally.
+      // Offline or cloud write delayed — progress remains saved on phone.
     }
 
     await _db.setActiveUid(auth.uid);
@@ -513,7 +718,7 @@ class GameStateService extends ChangeNotifier {
         eventType: 'auth',
         title: 'Signed In',
         details:
-            'Authenticated via Google on ${_cloud.currentDeviceName}. Terms & Privacy accepted.',
+            'Signed in with Google on ${_cloud.currentDeviceName}. Terms & Privacy accepted.',
         deviceId: _deviceId,
         status: 'success',
         createdAt: DateTime.now().toUtc(),
@@ -522,12 +727,14 @@ class GameStateService extends ChangeNotifier {
 
     await _reloadUid(auth.uid);
     _startCloudSessionWatchers();
+    _startPublishedTopicsWatcher();
     return SignInOutcome.success();
   }
 
   /// Takes back session control after another device opened this account.
   Future<void> takeOverActiveSession() async {
     if (_profile == null || _deviceId == null) return;
+    final prevDevice = _activeConflictDeviceName ?? 'another device';
     _activeConflictDeviceName = null;
     _sessionToken = _uuid.v4();
     await _db.saveProfile(
@@ -535,6 +742,18 @@ class GameStateService extends ChangeNotifier {
         activeDeviceId: _deviceId,
         activeSessionToken: _sessionToken,
         updatedAt: DateTime.now().toUtc(),
+      ),
+    );
+    await _db.insertActivityLog(
+      ActivityLogRecord(
+        uid: _profile!.uid,
+        eventType: 'device_transfer',
+        title: 'Resumed Play on This Device',
+        details:
+            'Transferred active play back from $prevDevice to ${_cloud.currentDeviceName}.',
+        deviceId: _deviceId,
+        status: 'warning',
+        createdAt: DateTime.now().toUtc(),
       ),
     );
     try {
@@ -743,7 +962,7 @@ class GameStateService extends ChangeNotifier {
 
     await _reloadUid(profile.uid);
     notifyListeners();
-    unawaited(_autoSyncIfEligible());
+    unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
     return ActionResult(
       success: true,
       message: '${item.name} joined your roster!',
@@ -833,7 +1052,7 @@ class GameStateService extends ChangeNotifier {
 
     await _reloadUid(profile.uid);
     notifyListeners();
-    unawaited(_autoSyncIfEligible());
+    unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
     return ActionResult(
       success: true,
       message: '${currentHero.name} upgraded to Lv. $newLevel!',
@@ -913,7 +1132,7 @@ class GameStateService extends ChangeNotifier {
 
     await _reloadUid(profile.uid);
     notifyListeners();
-    unawaited(_autoSyncIfEligible());
+    unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
     return ActionResult(
       success: true,
       message:
@@ -982,7 +1201,7 @@ class GameStateService extends ChangeNotifier {
 
     await _reloadUid(profile.uid);
     notifyListeners();
-    unawaited(_autoSyncIfEligible());
+    unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
     final parts = <String>[];
     if (addedCoins > 0) parts.add('+$addedCoins coins');
     if (addedGems > 0) parts.add('+$addedGems gems');
@@ -992,7 +1211,72 @@ class GameStateService extends ChangeNotifier {
     );
   }
 
-  /// Records a completed battle (victory or defeat) in SQLite and updates achievements.
+  Future<void> markTutorialCompleted() async {
+    final profile = _profile;
+    if (profile == null || profile.tutorialCompleted) return;
+    await _db.saveProfile(
+      profile.copyWith(
+        tutorialCompleted: true,
+        updatedAt: DateTime.now().toUtc(),
+      ),
+    );
+    await _reloadUid(profile.uid);
+    notifyListeners();
+    unawaited(_autoSyncIfEligible());
+  }
+
+  /// Records a single answer mid-battle so spaced review & achievement %
+  /// update in real time without waiting for the end of the stage.
+  Future<void> recordInBattleAnswer({
+    required LibraryWordItem word,
+    required bool isCorrect,
+    int currentStreak = 0,
+    bool defeatedMonster = false,
+  }) async {
+    if (!_initialized) return;
+    try {
+      await _db.recordWordReview(wordId: word.id, isCorrect: isCorrect);
+      await _reloadVocab();
+
+      final profile = _profile;
+      if (profile == null) {
+        notifyListeners();
+        return;
+      }
+
+      final now = DateTime.now().toUtc();
+      final nextWords = profile.totalCorrectWords + (isCorrect ? 1 : 0);
+      final nextMonsters =
+          profile.totalMonstersDefeated + (defeatedMonster ? 1 : 0);
+      final nextBestStreak =
+          currentStreak > profile.bestStreak ? currentStreak : profile.bestStreak;
+
+      await _db.saveProfile(
+        profile.copyWith(
+          totalCorrectWords: nextWords,
+          totalMonstersDefeated: nextMonsters,
+          bestStreak: nextBestStreak,
+          updatedAt: now,
+        ),
+      );
+
+      await _setAchievementProgress(profile.uid, 'arena_champion', nextMonsters);
+      await _setAchievementProgress(profile.uid, 'word_apprentice', nextWords);
+      await _setAchievementProgress(profile.uid, 'fluent_scholar', nextWords);
+      await _setAchievementProgress(
+        profile.uid,
+        'combo_linguist',
+        nextBestStreak,
+      );
+
+      await _reloadUid(profile.uid);
+      notifyListeners();
+    } catch (_) {
+      // Ignore storage access when invoked from isolated widget tests without DB init.
+    }
+  }
+
+  /// Records a completed battle (victory or defeat) on the phone and updates achievements.
   Future<void> recordBattleOutcome({
     required String mapId,
     required String mapName,
@@ -1008,6 +1292,7 @@ class GameStateService extends ChangeNotifier {
     required int coinsEarned,
     required int gemsEarned,
     required int expEarned,
+    bool alreadyCountedInBattle = false,
   }) async {
     final profile = _profile;
     if (profile == null) return;
@@ -1021,8 +1306,12 @@ class GameStateService extends ChangeNotifier {
     }
 
     final nextWins = profile.battlesWon + (isVictory ? 1 : 0);
-    final nextMonsters = profile.totalMonstersDefeated + monstersDefeated;
-    final nextWords = profile.totalCorrectWords + correctAnswers;
+    final nextMonsters = alreadyCountedInBattle
+        ? profile.totalMonstersDefeated
+        : profile.totalMonstersDefeated + monstersDefeated;
+    final nextWords = alreadyCountedInBattle
+        ? profile.totalCorrectWords
+        : profile.totalCorrectWords + correctAnswers;
     final nextBestStreak =
         maxStreak > profile.bestStreak ? maxStreak : profile.bestStreak;
 
@@ -1183,7 +1472,7 @@ class GameStateService extends ChangeNotifier {
         uid: profile.uid,
         eventType: 'report',
         title: 'Battle Report Deleted',
-        details: 'Removed battle log #$reportId from local SQLite storage.',
+        details: 'Removed battle log #$reportId from your saved history.',
         deviceId: _deviceId,
         status: 'success',
         createdAt: DateTime.now().toUtc(),
@@ -1214,233 +1503,411 @@ class GameStateService extends ChangeNotifier {
     unawaited(_autoSyncIfEligible());
   }
 
-  // ---- Backup, Restore & Merge ----
+  // ---- Backup, Restore & Cloud Lessons Sync ----
 
-  Future<void> _autoSyncIfEligible() async {
+  Future<void> _autoSyncIfEligible({bool forceOnlineCheck = false}) async {
     if (_profile == null ||
         !_profile!.autoSyncEnabled ||
-        !_isOnline ||
         _activeConflictDeviceName != null) {
       return;
     }
+    if (forceOnlineCheck) {
+      _isOnline = await _cloud.backend.hasInternetAccess();
+    }
+    if (!_isOnline) return;
     await backupNow(isAuto: true);
   }
 
-  Future<SyncResult> backupNow({bool isAuto = false}) async {
-    final profile = _profile;
-    final myDeviceId = _deviceId;
-    if (profile == null || myDeviceId == null) {
-      return const SyncResult(
-        success: false,
-        message: 'Sign in first to back up progress to the cloud.',
-      );
-    }
+  /// Downloads any newer published topics/words from cloud lessons to this phone.
+  Future<VocabularySyncProgress> syncVocabularyFromCloud({
+    ValueChanged<VocabularySyncProgress>? onProgress,
+  }) {
+    return _enqueueSync<VocabularySyncProgress>(() async {
+      void emit(double p, String msg, int tCount, int wCount) {
+        onProgress?.call(
+          VocabularySyncProgress(
+            progress: p,
+            status: msg,
+            downloadedTopics: tCount,
+            downloadedWords: wCount,
+          ),
+        );
+      }
 
-    _isOnline = await _cloud.backend.hasInternetAccess();
-    if (!_isOnline) {
-      if (!isAuto) {
+      emit(0.15, 'Preparing saved lessons on your phone...', 0, 0);
+      await _db.seedDefaultVocabularyIfEmpty();
+
+      final online = await _cloud.backend.hasInternetAccess();
+      _isOnline = online;
+      if (!online) {
+        await _reloadVocab();
+        final done = VocabularySyncProgress(
+          progress: 1.0,
+          status: 'No internet detected — loaded your offline lessons.',
+          downloadedTopics: _vocabTopics.length,
+          downloadedWords: _vocabWords.length,
+        );
+        onProgress?.call(done);
+        notifyListeners();
+        return done;
+      }
+
+      emit(0.35, 'Checking for new verified Spanish lessons online...', 0, 0);
+      int syncedTopics = 0;
+      int syncedWords = 0;
+      try {
+        final cloudTopics = await _cloud.backend.fetchPublishedTopics();
+        final localTopics = {
+          for (final t in await _db.getVocabularyTopics()) t.id: t,
+        };
+        final total = cloudTopics.isEmpty ? 1 : cloudTopics.length;
+
+        for (int i = 0; i < cloudTopics.length; i++) {
+          final raw = cloudTopics[i];
+          final topicId = (raw['id'] as String?) ?? '';
+          if (topicId.isEmpty) continue;
+          final cloudVersion = (raw['version'] as int?) ?? 1;
+          final localVersion = localTopics[topicId]?.version ?? 0;
+          final rawWords = (raw['words'] as List?) ?? const [];
+
+          emit(
+            0.40 + 0.55 * ((i + 1) / total),
+            'Downloading "${raw['label'] ?? topicId}" (${rawWords.length} words)...',
+            syncedTopics,
+            syncedWords,
+          );
+
+          final parsedWords = _parseCloudWords(topicId, rawWords);
+          if (parsedWords.isNotEmpty &&
+              (cloudVersion > localVersion || localTopics[topicId] == null)) {
+            await _db.upsertTopicFromCloud(
+              VocabularyTopicRecord(
+                id: topicId,
+                language: (raw['language'] as String?) ?? 'es',
+                label: (raw['label'] as String?) ?? topicId,
+                spanishTitle: (raw['spanishTitle'] as String?) ?? '',
+                version: cloudVersion,
+                status: 'published',
+                updatedAt: DateTime.now().toUtc(),
+              ),
+              parsedWords,
+            );
+            syncedTopics++;
+            syncedWords += parsedWords.length;
+          }
+        }
+      } catch (_) {}
+
+      await _reloadVocab();
+      final finalProgress = VocabularySyncProgress(
+        progress: 1.0,
+        status: syncedTopics > 0
+            ? 'Synced $syncedTopics updated lesson(s) ($syncedWords words) to your phone!'
+            : 'All lessons on your phone are up to date!',
+        downloadedTopics: _vocabTopics.length,
+        downloadedWords: _vocabWords.length,
+      );
+      onProgress?.call(finalProgress);
+      notifyListeners();
+      return finalProgress;
+    });
+  }
+
+  Future<SyncResult> backupNow({bool isAuto = false}) {
+    return _enqueueSync<SyncResult>(() async {
+      final profile = _profile;
+      final myDeviceId = _deviceId;
+      if (profile == null || myDeviceId == null) {
+        return const SyncResult(
+          success: false,
+          message: 'Sign in first to save a cloud backup.',
+        );
+      }
+
+      _isOnline = await _cloud.backend.hasInternetAccess();
+      if (!_isOnline) {
+        if (!isAuto) {
+          await _db.insertActivityLog(
+            ActivityLogRecord(
+              uid: profile.uid,
+              eventType: 'backup',
+              title: 'Backup Waiting (No Internet)',
+              details:
+                  'Your progress is safely stored on this phone and will back up automatically once connected.',
+              deviceId: myDeviceId,
+              status: 'warning',
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+          await _reloadUid(profile.uid);
+          notifyListeners();
+        }
+        return const SyncResult(
+          success: false,
+          message: 'No internet connection. Progress is safe on this phone.',
+        );
+      }
+
+      try {
+        final conflict = await _cloud.checkSessionConflict(
+          profile.uid,
+          myDeviceId,
+        );
+        if (conflict != null) {
+          _activeConflictDeviceName = conflict.otherDeviceName;
+          notifyListeners();
+          return SyncResult(
+            success: false,
+            message:
+                'Account is active on ${conflict.otherDeviceName}. Switch to this device first before backing up.',
+          );
+        }
+
+        _sessionToken ??= _uuid.v4();
+        final localSnapshot = await _db.exportSnapshot(profile.uid);
+        if (localSnapshot == null) {
+          return const SyncResult(
+            success: false,
+            message: 'No saved progress found yet to back up.',
+          );
+        }
+
+        AccountSnapshot toUpload = localSnapshot;
+        final cloudDoc = await _cloud.backend.fetchUserDoc(profile.uid);
+        if (cloudDoc != null) {
+          final cloudSnapshot = _cloud.cloudMapToSnapshot(
+            cloudDoc,
+            localFallback: localSnapshot,
+          );
+          if (cloudSnapshot != null) {
+            toUpload = _cloud.mergeSnapshots(
+              local: localSnapshot,
+              cloud: cloudSnapshot,
+            );
+          }
+        }
+
+        final now = DateTime.now().toUtc();
+        final finalizedProfile = toUpload.profile.copyWith(
+          lastBackupAt: now,
+          activeDeviceId: myDeviceId,
+          activeSessionToken: _sessionToken,
+          pendingCoinsDelta: 0,
+          pendingGemsDelta: 0,
+          pendingExpDelta: 0,
+          updatedAt: now,
+        );
+        final finalizedSnapshot = AccountSnapshot(
+          profile: finalizedProfile,
+          heroes: toUpload.heroes,
+          achievements: toUpload.achievements,
+          battleReports: toUpload.battleReports,
+          recentLogs: localSnapshot.recentLogs,
+        );
+
+        await _cloud.backend.writeUserDoc(
+          profile.uid,
+          _cloud.snapshotToCloudMap(
+            finalizedSnapshot,
+            deviceId: myDeviceId,
+            sessionToken: _sessionToken!,
+          ),
+          merge: true,
+        );
+
+        final latestLocal = await _db.getProfile(profile.uid);
+        final mutatedDuringUpload = latestLocal != null &&
+            latestLocal.updatedAt.isAfter(localSnapshot.profile.updatedAt);
+        if (mutatedDuringUpload) {
+          await _db.saveProfile(
+            latestLocal.copyWith(
+              lastBackupAt: now,
+              activeDeviceId: myDeviceId,
+              activeSessionToken: _sessionToken,
+            ),
+          );
+        } else if (latestLocal != null) {
+          // Never overwrite player_heroes / player_achievements / battle_reports
+          // from an in-flight snapshot: only apply merged profile currency & sync metadata,
+          // plus strictly forward cloud merges for heroes/achievements.
+          await _db.saveProfile(
+            latestLocal.copyWith(
+              username: finalizedProfile.username,
+              coins: finalizedProfile.coins,
+              gems: finalizedProfile.gems,
+              exp: finalizedProfile.exp,
+              level: finalizedProfile.level,
+              battlesWon: finalizedProfile.battlesWon > latestLocal.battlesWon
+                  ? finalizedProfile.battlesWon
+                  : latestLocal.battlesWon,
+              totalMonstersDefeated: finalizedProfile.totalMonstersDefeated >
+                      latestLocal.totalMonstersDefeated
+                  ? finalizedProfile.totalMonstersDefeated
+                  : latestLocal.totalMonstersDefeated,
+              totalCorrectWords: finalizedProfile.totalCorrectWords >
+                      latestLocal.totalCorrectWords
+                  ? finalizedProfile.totalCorrectWords
+                  : latestLocal.totalCorrectWords,
+              bestStreak: finalizedProfile.bestStreak > latestLocal.bestStreak
+                  ? finalizedProfile.bestStreak
+                  : latestLocal.bestStreak,
+              onboardingClaimed:
+                  finalizedProfile.onboardingClaimed || latestLocal.onboardingClaimed,
+              tutorialCompleted:
+                  finalizedProfile.tutorialCompleted || latestLocal.tutorialCompleted,
+              pendingCoinsDelta: 0,
+              pendingGemsDelta: 0,
+              pendingExpDelta: 0,
+              lastBackupAt: now,
+              activeDeviceId: myDeviceId,
+              activeSessionToken: _sessionToken,
+              updatedAt: now,
+            ),
+          );
+
+          final latestAchMap = {
+            for (final a in await _db.getAchievements(profile.uid))
+              a.achievementId: a,
+          };
+          for (final mergedAch in finalizedSnapshot.achievements) {
+            final current = latestAchMap[mergedAch.achievementId];
+            if (current == null ||
+                mergedAch.currentProgress > current.currentProgress ||
+                (mergedAch.isClaimed && !current.isClaimed)) {
+              await _db.saveAchievement(
+                mergedAch.copyWith(
+                  currentProgress: current != null &&
+                          current.currentProgress > mergedAch.currentProgress
+                      ? current.currentProgress
+                      : mergedAch.currentProgress,
+                  isClaimed:
+                      mergedAch.isClaimed || (current?.isClaimed ?? false),
+                ),
+              );
+            }
+          }
+        }
+
         await _db.insertActivityLog(
           ActivityLogRecord(
             uid: profile.uid,
             eventType: 'backup',
-            title: 'Backup Skipped (Offline)',
+            title: isAuto ? 'Auto-Backup Completed' : 'Cloud Backup Completed',
             details:
-                'Progress saved safely in local SQLite. Cloud backup will run automatically once online.',
+                'Backed up ${finalizedProfile.coins} coins, ${finalizedProfile.gems} gems, ${finalizedSnapshot.battleReports.length} reports.',
             deviceId: myDeviceId,
-            status: 'warning',
-            createdAt: DateTime.now().toUtc(),
+            status: 'success',
+            createdAt: now,
           ),
         );
+
         await _reloadUid(profile.uid);
         notifyListeners();
-      }
-      return const SyncResult(
-        success: false,
-        message: 'No internet connection. Progress is safe in local SQLite.',
-      );
-    }
-
-    try {
-      final conflict = await _cloud.checkSessionConflict(
-        profile.uid,
-        myDeviceId,
-      );
-      if (conflict != null) {
-        _activeConflictDeviceName = conflict.otherDeviceName;
-        notifyListeners();
-        return SyncResult(
-          success: false,
-          message:
-              'Account is active on ${conflict.otherDeviceName}. Resolve session conflict before backing up.',
+        return const SyncResult(
+          success: true,
+          message: 'Cloud backup completed successfully.',
         );
-      }
-
-      _sessionToken ??= _uuid.v4();
-      final localSnapshot = await _db.exportSnapshot(profile.uid);
-      if (localSnapshot == null) {
+      } catch (_) {
         return const SyncResult(
           success: false,
-          message: 'No local snapshot available to back up.',
+          message:
+              'Cloud backup could not finish right now. Everything saved on this phone is safe.',
+        );
+      }
+    });
+  }
+
+  Future<SyncResult> restoreNow() {
+    return _enqueueSync<SyncResult>(() async {
+      final profile = _profile;
+      final myDeviceId = _deviceId;
+      if (profile == null || myDeviceId == null) {
+        return const SyncResult(
+          success: false,
+          message: 'Sign in first to restore your online backup.',
         );
       }
 
-      AccountSnapshot toUpload = localSnapshot;
-      final cloudDoc = await _cloud.backend.fetchUserDoc(profile.uid);
-      if (cloudDoc != null) {
+      _isOnline = await _cloud.backend.hasInternetAccess();
+      if (!_isOnline) {
+        return const SyncResult(
+          success: false,
+          message: 'Internet connection is required to restore your online backup.',
+        );
+      }
+
+      try {
+        final cloudDoc = await _cloud.backend.fetchUserDoc(profile.uid);
+        if (cloudDoc == null) {
+          return const SyncResult(
+            success: false,
+            message: 'No online backup found yet for this account.',
+          );
+        }
+
+        final localSnapshot = await _db.exportSnapshot(profile.uid);
+        if (localSnapshot == null) {
+          return const SyncResult(
+            success: false,
+            message: 'Unable to read saved profile on this phone.',
+          );
+        }
+
         final cloudSnapshot = _cloud.cloudMapToSnapshot(
           cloudDoc,
           localFallback: localSnapshot,
         );
-        if (cloudSnapshot != null) {
-          toUpload = _cloud.mergeSnapshots(
-            local: localSnapshot,
-            cloud: cloudSnapshot,
+        if (cloudSnapshot == null) {
+          return const SyncResult(
+            success: false,
+            message: 'Cloud backup could not be read.',
           );
         }
-      }
 
-      final now = DateTime.now().toUtc();
-      final finalizedProfile = toUpload.profile.copyWith(
-        lastBackupAt: now,
-        activeDeviceId: myDeviceId,
-        activeSessionToken: _sessionToken,
-        pendingCoinsDelta: 0,
-        pendingGemsDelta: 0,
-        pendingExpDelta: 0,
-        updatedAt: now,
-      );
-      final finalizedSnapshot = AccountSnapshot(
-        profile: finalizedProfile,
-        heroes: toUpload.heroes,
-        achievements: toUpload.achievements,
-        battleReports: toUpload.battleReports,
-      );
+        final now = DateTime.now().toUtc();
+        final restored = AccountSnapshot(
+          profile: cloudSnapshot.profile.copyWith(
+            lastRestoreAt: now,
+            activeDeviceId: myDeviceId,
+            activeSessionToken: _sessionToken ?? profile.activeSessionToken,
+            pendingCoinsDelta: 0,
+            pendingGemsDelta: 0,
+            pendingExpDelta: 0,
+          ),
+          heroes: cloudSnapshot.heroes,
+          achievements: cloudSnapshot.achievements,
+          battleReports: cloudSnapshot.battleReports,
+          recentLogs: localSnapshot.recentLogs,
+        );
 
-      await _cloud.backend.writeUserDoc(
-        profile.uid,
-        _cloud.snapshotToCloudMap(
-          finalizedSnapshot,
-          deviceId: myDeviceId,
-          sessionToken: _sessionToken!,
-        ),
-        merge: true,
-      );
-      await _db.restoreSnapshot(finalizedSnapshot);
+        await _db.restoreSnapshot(restored);
+        await _db.insertActivityLog(
+          ActivityLogRecord(
+            uid: profile.uid,
+            eventType: 'restore',
+            title: 'Cloud Restore Completed',
+            details:
+                'Restored ${restored.profile.coins} coins, ${restored.profile.gems} gems, and ${restored.heroes.where((h) => h.isUnlocked).length} unlocked heroes.',
+            deviceId: myDeviceId,
+            status: 'success',
+            createdAt: now,
+          ),
+        );
 
-      await _db.insertActivityLog(
-        ActivityLogRecord(
-          uid: profile.uid,
-          eventType: 'backup',
-          title: isAuto ? 'Auto-Backup Completed' : 'Cloud Backup Completed',
-          details:
-              'Backed up ${finalizedProfile.coins} coins, ${finalizedProfile.gems} gems, ${finalizedSnapshot.battleReports.length} reports.',
-          deviceId: myDeviceId,
-          status: 'success',
-          createdAt: now,
-        ),
-      );
-
-      await _reloadUid(profile.uid);
-      notifyListeners();
-      return const SyncResult(
-        success: true,
-        message: 'Cloud backup completed successfully.',
-      );
-    } catch (_) {
-      return const SyncResult(
-        success: false,
-        message: 'Cloud backup could not complete. Your local SQLite save is intact.',
-      );
-    }
-  }
-
-  Future<SyncResult> restoreNow() async {
-    final profile = _profile;
-    final myDeviceId = _deviceId;
-    if (profile == null || myDeviceId == null) {
-      return const SyncResult(
-        success: false,
-        message: 'Sign in first to restore cloud progress.',
-      );
-    }
-
-    _isOnline = await _cloud.backend.hasInternetAccess();
-    if (!_isOnline) {
-      return const SyncResult(
-        success: false,
-        message: 'Internet connection is required to restore from Firebase.',
-      );
-    }
-
-    try {
-      final cloudDoc = await _cloud.backend.fetchUserDoc(profile.uid);
-      if (cloudDoc == null) {
+        await _reloadUid(profile.uid);
+        notifyListeners();
+        return const SyncResult(
+          success: true,
+          message: 'Progress restored from your online backup.',
+        );
+      } catch (_) {
         return const SyncResult(
           success: false,
-          message: 'No cloud backup found yet for this account.',
+          message:
+              'Cloud restore could not finish. Progress on this phone was kept safe.',
         );
       }
-
-      final localSnapshot = await _db.exportSnapshot(profile.uid);
-      if (localSnapshot == null) {
-        return const SyncResult(
-          success: false,
-          message: 'Unable to read local account snapshot.',
-        );
-      }
-
-      final cloudSnapshot = _cloud.cloudMapToSnapshot(
-        cloudDoc,
-        localFallback: localSnapshot,
-      );
-      if (cloudSnapshot == null) {
-        return const SyncResult(
-          success: false,
-          message: 'Cloud backup payload could not be parsed.',
-        );
-      }
-
-      final now = DateTime.now().toUtc();
-      final restored = AccountSnapshot(
-        profile: cloudSnapshot.profile.copyWith(
-          lastRestoreAt: now,
-          activeDeviceId: myDeviceId,
-          activeSessionToken: _sessionToken ?? profile.activeSessionToken,
-          pendingCoinsDelta: 0,
-          pendingGemsDelta: 0,
-          pendingExpDelta: 0,
-        ),
-        heroes: cloudSnapshot.heroes,
-        achievements: cloudSnapshot.achievements,
-        battleReports: cloudSnapshot.battleReports,
-      );
-
-      await _db.restoreSnapshot(restored);
-      await _db.insertActivityLog(
-        ActivityLogRecord(
-          uid: profile.uid,
-          eventType: 'restore',
-          title: 'Cloud Restore Completed',
-          details:
-              'Restored ${restored.profile.coins} coins, ${restored.profile.gems} gems, and ${restored.heroes.where((h) => h.isUnlocked).length} unlocked heroes.',
-          deviceId: myDeviceId,
-          status: 'success',
-          createdAt: now,
-        ),
-      );
-
-      await _reloadUid(profile.uid);
-      notifyListeners();
-      return const SyncResult(
-        success: true,
-        message: 'Progress restored from cloud backup.',
-      );
-    } catch (_) {
-      return const SyncResult(
-        success: false,
-        message: 'Cloud restore failed. Local SQLite data was preserved.',
-      );
-    }
+    });
   }
 
   // ---- Security Reporting & Notifications ----

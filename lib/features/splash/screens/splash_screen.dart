@@ -20,8 +20,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   final List<String> loadingMessages = [
     'Loading game resources...',
-    'Initializing local save database...',
-    'Checking offline profile & sync state...',
+    'Checking saved progress on your phone...',
+    'Preparing Spanish lessons & audio...',
     'Preparing battle arenas...',
     'Ready to play!',
   ];

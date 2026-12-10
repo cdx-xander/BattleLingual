@@ -171,7 +171,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                 SizedBox(height: ResponsiveUtils.height(ctx, 8)),
                 AppText(
                   text:
-                      'Your local SQLite progress remains stored safely. You can sign back in anytime.',
+                      'Progress stays safely saved on this phone. You can sign back in anytime.',
                   fontSize: ResponsiveUtils.fontSize(ctx, 11.5),
                   textAlign: TextAlign.center,
                 ),
@@ -225,21 +225,23 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
   @override
   Widget build(BuildContext context) {
     final unread = _state.unreadNotificationCount;
+    final screenH = MediaQuery.sizeOf(context).height;
+    final viewInsetBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final availableHeight = (screenH - viewInsetBottom - 16).clamp(170.0, 440.0);
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: ResponsiveUtils.paddingSymmetric(
-        context,
-        horizontal: 24,
-        vertical: 14,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: ResponsiveUtils.width(context, 24),
+        vertical: viewInsetBottom > 40 ? 6 : ResponsiveUtils.height(context, 14),
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: ResponsiveUtils.width(context, 700),
-          maxHeight: ResponsiveUtils.height(context, 345),
+          maxHeight: availableHeight,
         ),
         child: AppPaintedPanel(
-          padding: ResponsiveUtils.paddingAll(context, 14),
+          padding: ResponsiveUtils.paddingAll(context, viewInsetBottom > 40 ? 10 : 14),
           borderWidth: 3.5,
           cornerLength: 16,
           child: Column(
@@ -258,17 +260,17 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         AppText(
-                          text: 'Adventurer Profile & Sync Hub',
+                          text: 'Player Profile & Cloud Backup',
                           fontSize: ResponsiveUtils.fontSize(context, 15.5),
                           fontWeight: FontWeight.bold,
                           color: AppColors.accentGold,
                         ),
                         AppText(
                           text: _state.email.isNotEmpty
-                              ? '${_state.email} • ${_state.isOnline ? "Online" : "Offline (SQLite)"}'
+                              ? '${_state.email} • ${_state.isOnline ? "Online" : "Offline (Saved on Phone)"}'
                               : _state.isOnline
-                                  ? 'Online • Firebase Sync Ready'
-                                  : 'Offline Mode • Local SQLite Active',
+                                  ? 'Online • Cloud Backup Ready'
+                                  : 'Offline Mode • Saved on Phone',
                           fontSize: ResponsiveUtils.fontSize(context, 9.8),
                           color: Colors.white70,
                         ),
@@ -459,89 +461,91 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                 color: AppColors.accentGold.withValues(alpha: 0.4),
               ),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildAvatarPreview(context),
-                SizedBox(height: ResponsiveUtils.height(context, 8)),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppPaintedButton(
-                        height: ResponsiveUtils.height(context, 32),
-                        padding: EdgeInsets.zero,
-                        onPressed: () => _pickAvatar(ImageSource.camera),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.photo_camera_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 4),
-                            AppText(
-                              text: 'Camera',
-                              fontSize: ResponsiveUtils.fontSize(context, 10),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: ResponsiveUtils.width(context, 6)),
-                    Expanded(
-                      child: AppPaintedButton(
-                        height: ResponsiveUtils.height(context, 32),
-                        padding: EdgeInsets.zero,
-                        onPressed: () => _pickAvatar(ImageSource.gallery),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.photo_library_rounded,
-                              size: 14,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 4),
-                            AppText(
-                              text: 'Browse',
-                              fontSize: ResponsiveUtils.fontSize(context, 10),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                AppPaintedButton(
-                  height: ResponsiveUtils.height(context, 34),
-                  width: double.infinity,
-                  backgroundColors: const [
-                    AppColors.error,
-                    Color(0xFF7D1119),
-                  ],
-                  onPressed: _confirmSignOut,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildAvatarPreview(context),
+                  SizedBox(height: ResponsiveUtils.height(context, 8)),
+                  Row(
                     children: [
-                      const Icon(
-                        Icons.logout_rounded,
-                        size: 15,
-                        color: Colors.white,
+                      Expanded(
+                        child: AppPaintedButton(
+                          height: ResponsiveUtils.height(context, 32),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => _pickAvatar(ImageSource.camera),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.photo_camera_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 4),
+                              AppText(
+                                text: 'Camera',
+                                fontSize: ResponsiveUtils.fontSize(context, 10),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 6),
-                      AppText(
-                        text: 'Log Out',
-                        fontSize: ResponsiveUtils.fontSize(context, 11),
-                        fontWeight: FontWeight.bold,
+                      SizedBox(width: ResponsiveUtils.width(context, 6)),
+                      Expanded(
+                        child: AppPaintedButton(
+                          height: ResponsiveUtils.height(context, 32),
+                          padding: EdgeInsets.zero,
+                          onPressed: () => _pickAvatar(ImageSource.gallery),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.photo_library_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 4),
+                              AppText(
+                                text: 'Browse',
+                                fontSize: ResponsiveUtils.fontSize(context, 10),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  SizedBox(height: ResponsiveUtils.height(context, 12)),
+                  AppPaintedButton(
+                    height: ResponsiveUtils.height(context, 34),
+                    width: double.infinity,
+                    backgroundColors: const [
+                      AppColors.error,
+                      Color(0xFF7D1119),
+                    ],
+                    onPressed: _confirmSignOut,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.logout_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 6),
+                        AppText(
+                          text: 'Log Out',
+                          fontSize: ResponsiveUtils.fontSize(context, 11),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -656,7 +660,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                               ),
                               AppText(
                                 text:
-                                    'Automatically backs up & merges SQLite progress to Firebase whenever online.',
+                                    'Automatically saves & syncs your progress online whenever internet returns.',
                                 fontSize:
                                     ResponsiveUtils.fontSize(context, 9.5),
                                 color: Colors.white70,
@@ -1129,7 +1133,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                   ),
                   AppText(
                     text:
-                        'Device ID: ${(_state.deviceId ?? "local").substring(0, (_state.deviceId ?? "local").length > 8 ? 8 : (_state.deviceId ?? "local").length)}...',
+                        'Device Code: ${(_state.deviceId ?? "local").substring(0, (_state.deviceId ?? "local").length > 8 ? 8 : (_state.deviceId ?? "local").length)}...',
                     fontSize: ResponsiveUtils.fontSize(context, 9.5),
                     color: Colors.white70,
                   ),

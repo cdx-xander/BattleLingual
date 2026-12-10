@@ -14,6 +14,7 @@ import 'package:battlelingual/features/looby/widgets/lobby_background.dart';
 import 'package:battlelingual/features/looby/widgets/player_profile_modal.dart';
 import 'package:battlelingual/features/settings/widgets/settings_modal.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
+import 'package:battlelingual/features/tutorial/widgets/interactive_tutorial_modal.dart';
 import 'package:battlelingual/features/upgrade/models/upgrade_result.dart';
 import 'package:battlelingual/features/upgrade/screens/upgrade_screen.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +37,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   int _currentHeroIndex = 0;
   bool _precached = false;
   bool _welcomeModalOpen = false;
+  bool _tutorialModalOpen = false;
   bool _conflictModalOpen = false;
 
   @override
@@ -83,6 +85,17 @@ class _LobbyScreenState extends State<LobbyScreen> {
       _welcomeModalOpen = true;
       await showFirstEnterWelcomeModal(context);
       _welcomeModalOpen = false;
+      if (!mounted) return;
+    }
+
+    if (_state.isSignedIn &&
+        _state.onboardingClaimed &&
+        !_state.tutorialCompleted &&
+        !_tutorialModalOpen &&
+        !_welcomeModalOpen) {
+      _tutorialModalOpen = true;
+      await showInteractiveTutorialModal(context, markCompletedOnClose: true);
+      _tutorialModalOpen = false;
     }
   }
 
@@ -276,6 +289,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
     final isUnlocked = _state.isHeroUnlocked(currentHero.id);
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -364,6 +378,47 @@ class _LobbyScreenState extends State<LobbyScreen> {
               unreadNotifications: _state.unreadNotificationCount,
               isOnline: _state.isSignedIn ? _state.isOnline : null,
               onTap: () => showPlayerProfileModal(context),
+            ),
+          ),
+
+          // BEGINNER GUIDE / TUTORIAL BUTTON
+          Positioned(
+            top: ResponsiveUtils.height(context, 24),
+            left: ResponsiveUtils.width(context, 258),
+            child: Tooltip(
+              message: 'How to Learn & Play',
+              child: AppPaintedButton(
+                key: const ValueKey('lobby_tutorial_button'),
+                height: ResponsiveUtils.height(context, 34),
+                cornerLength: ResponsiveUtils.scale(context, 9),
+                borderWidth: ResponsiveUtils.scale(context, 2),
+                padding: ResponsiveUtils.paddingSymmetric(
+                  context,
+                  horizontal: 10,
+                  vertical: 2,
+                ),
+                onPressed: () => showInteractiveTutorialModal(
+                  context,
+                  markCompletedOnClose: false,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.help_outline_rounded,
+                      color: AppColors.accentGold,
+                      size: ResponsiveUtils.scale(context, 15),
+                    ),
+                    SizedBox(width: ResponsiveUtils.width(context, 4)),
+                    AppText(
+                      text: 'Guide',
+                      fontSize: ResponsiveUtils.fontSize(context, 10.5),
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.buttonGoldLight,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
 

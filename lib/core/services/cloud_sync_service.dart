@@ -56,6 +56,8 @@ abstract class CloudBackend {
   });
   Stream<Map<String, dynamic>?> watchUserDoc(String uid);
   Future<void> addSecurityReport(String uid, Map<String, dynamic> report);
+  Future<List<Map<String, dynamic>>> fetchPublishedTopics();
+  Stream<List<Map<String, dynamic>>> watchPublishedTopics();
   Future<bool> hasInternetAccess();
   Stream<bool> get onConnectivityChanged;
 }
@@ -200,6 +202,24 @@ class _FirebaseCloudBackend implements CloudBackend {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> fetchPublishedTopics() async {
+    final snap = await _firestore
+        .collection('topics')
+        .where('status', isEqualTo: 'published')
+        .get();
+    return snap.docs.map((d) => {'id': d.id, ...d.data()}).toList();
+  }
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchPublishedTopics() {
+    return _firestore
+        .collection('topics')
+        .where('status', isEqualTo: 'published')
+        .snapshots()
+        .map((snap) => snap.docs.map((d) => {'id': d.id, ...d.data()}).toList());
+  }
+
+  @override
   Future<bool> hasInternetAccess() async {
     try {
       final results = await Connectivity().checkConnectivity();
@@ -261,6 +281,13 @@ class _NoopCloudBackend implements CloudBackend {
     String uid,
     Map<String, dynamic> report,
   ) async {}
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchPublishedTopics() async => const [];
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchPublishedTopics() =>
+      const Stream<List<Map<String, dynamic>>>.empty();
 
   @override
   Future<bool> hasInternetAccess() async => false;
@@ -400,6 +427,7 @@ class CloudSyncService {
       'level': p.level,
       'equippedHeroId': p.equippedHeroId,
       'onboardingClaimed': p.onboardingClaimed,
+      'tutorialCompleted': p.tutorialCompleted,
       'termsAccepted': p.termsAccepted,
       'termsAcceptedAt': p.termsAcceptedAt?.toIso8601String(),
       'autoSyncEnabled': p.autoSyncEnabled,
@@ -442,6 +470,17 @@ class CloudSyncService {
                 'createdAt': r.createdAt.toIso8601String(),
               })
           .toList(),
+      'recentLogs': snapshot.recentLogs
+          .take(25)
+          .map((l) => {
+                'eventType': l.eventType,
+                'title': l.title,
+                'details': l.details,
+                'deviceId': l.deviceId,
+                'status': l.status,
+                'createdAt': l.createdAt.toIso8601String(),
+              })
+          .toList(),
       'activeDeviceId': deviceId,
       'activeDeviceName': currentDeviceName,
       'activeSessionToken': sessionToken,
@@ -477,6 +516,8 @@ class CloudSyncService {
           (doc['equippedHeroId'] as String?) ?? localProfile.equippedHeroId,
       onboardingClaimed:
           (doc['onboardingClaimed'] as bool?) ?? localProfile.onboardingClaimed,
+      tutorialCompleted:
+          (doc['tutorialCompleted'] as bool?) ?? localProfile.tutorialCompleted,
       termsAccepted:
           (doc['termsAccepted'] as bool?) ?? localProfile.termsAccepted,
       termsAcceptedAt: DateTime.tryParse(
@@ -677,6 +718,7 @@ class CloudSyncService {
       level: mergedLevel,
       equippedHeroId: preferLocalMeta ? lp.equippedHeroId : cp.equippedHeroId,
       onboardingClaimed: lp.onboardingClaimed || cp.onboardingClaimed,
+      tutorialCompleted: lp.tutorialCompleted || cp.tutorialCompleted,
       termsAccepted: lp.termsAccepted || cp.termsAccepted,
       termsAcceptedAt: lp.termsAcceptedAt ?? cp.termsAcceptedAt,
       autoSyncEnabled: lp.autoSyncEnabled,

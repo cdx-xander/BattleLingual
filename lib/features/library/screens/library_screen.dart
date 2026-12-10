@@ -1,4 +1,5 @@
 import 'package:battlelingual/core/constants/app_colors.dart';
+import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:battlelingual/features/library/services/library_tts_service.dart';
@@ -33,10 +34,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void initState() {
     super.initState();
     _selectedCategory = widget.initialCategory ?? LibraryCategory.greetings;
-    _words = List<LibraryWordItem>.from(defaultSpanishLibraryWords);
+    _words = List<LibraryWordItem>.from(GameStateService.instance.libraryWords);
     _selectedWordId = _words
-        .firstWhere((item) => item.category == _selectedCategory)
+        .firstWhere(
+          (item) => item.category == _selectedCategory,
+          orElse: () => _words.first,
+        )
         .id;
+    GameStateService.instance.addListener(_onStateChanged);
 
     _ttsService.onComplete = () {
       if (!mounted) return;
@@ -57,8 +62,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
     };
   }
 
+  void _onStateChanged() {
+    if (!mounted) return;
+    setState(() {
+      _words = List<LibraryWordItem>.from(GameStateService.instance.libraryWords);
+    });
+  }
+
   @override
   void dispose() {
+    GameStateService.instance.removeListener(_onStateChanged);
     _searchController.dispose();
     _ttsService.dispose();
     super.dispose();

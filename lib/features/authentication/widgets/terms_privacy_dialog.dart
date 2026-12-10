@@ -69,28 +69,28 @@ class _TermsPrivacyDialog extends StatelessWidget {
                     children: [
                       _section(
                         context,
-                        '1. Account Authentication & Data Scope',
-                        'BattleLingual uses Google Sign-In through Firebase Authentication to verify your identity. Game progress (player name, coins, gems, unlocked heroes, battle reports, achievements, and activity logs) is stored strictly under your unique user account.',
+                        '1. Signing In & Account Privacy',
+                        'BattleLingual uses your Google account to verify it is really you. Your hero name, coins, gems, unlocked heroes, battle history, and achievements are kept private to your own account.',
                       ),
                       _section(
                         context,
-                        '2. Offline SQLite Storage & Cloud Backup',
-                        'Your adventure works offline using an encrypted-scoped local SQLite database on your device. When Auto-Sync is enabled and internet is available, progress is safely backed up and merged with Firebase Firestore so you can continue across devices.',
+                        '2. Offline Play & Online Cloud Backup',
+                        'Your lessons and progress are saved right on your phone so you can study and battle even without internet. When Auto-Sync is turned on and internet is connected, your progress is backed up safely to your online account so you can continue on another phone or after reinstalling.',
                       ),
                       _section(
                         context,
-                        '3. Single Active Session Protection',
-                        'To prevent progress corruption or coin/gem duplication, only one device may hold an active play session per account at a time. Signing in on a second device lets you take over or cancel safely.',
+                        '3. One Device at a Time Protection',
+                        'To keep your coins, gems, and progress from getting mixed up, only one phone can play on your account at the same time. If you open the game on a second phone, you can choose to switch play to that phone safely.',
                       ),
                       _section(
                         context,
-                        '4. Profile Photos & Permissions',
-                        'Updating your profile picture with the camera or gallery is optional and used solely for your in-game adventurer avatar.',
+                        '4. Profile Photos',
+                        'Taking a photo with your camera or choosing one from your gallery is completely optional and is only used as your in-game player picture.',
                       ),
                       _section(
                         context,
-                        '5. Fair Play & Security Reporting',
-                        'You may inspect backup/restore logs or report suspicious account activity anytime from your Profile & Security Hub.',
+                        '5. Safety & Problem Reports',
+                        'You can view your backup history or send a safety report anytime from your Profile window in the Lobby.',
                       ),
                     ],
                   ),

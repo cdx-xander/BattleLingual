@@ -70,24 +70,28 @@ class _FirstEnterWelcomeModalState extends State<_FirstEnterWelcomeModal> {
 
   @override
   Widget build(BuildContext context) {
+    final screenH = MediaQuery.sizeOf(context).height;
+    final viewInsetBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final compact = viewInsetBottom > 40 || screenH < 320;
+
     return PopScope(
       canPop: false,
       child: Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: ResponsiveUtils.paddingSymmetric(
-          context,
-          horizontal: 36,
-          vertical: 16,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: ResponsiveUtils.width(context, 28),
+          vertical: compact ? 8 : ResponsiveUtils.height(context, 16),
         ),
-        child: SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: ResponsiveUtils.width(context, 470),
-            ),
-            child: AppPaintedPanel(
-              padding: ResponsiveUtils.paddingAll(context, 16),
-              borderWidth: 3.5,
-              cornerLength: 16,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: ResponsiveUtils.width(context, 470),
+            maxHeight: (screenH - viewInsetBottom - 16).clamp(160.0, 440.0),
+          ),
+          child: AppPaintedPanel(
+            padding: ResponsiveUtils.paddingAll(context, compact ? 10 : 16),
+            borderWidth: 3.5,
+            cornerLength: 16,
+            child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -99,45 +103,51 @@ class _FirstEnterWelcomeModalState extends State<_FirstEnterWelcomeModal> {
                         color: AppColors.accentGold,
                       ),
                       SizedBox(width: ResponsiveUtils.width(context, 8)),
-                      AppText(
-                        text: 'Welcome to BattleLingual!',
-                        fontSize: ResponsiveUtils.fontSize(context, 17),
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.accentGold,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AppText(
+                            text: 'Welcome to BattleLingual!',
+                            fontSize: ResponsiveUtils.fontSize(context, 16),
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.accentGold,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  SizedBox(height: ResponsiveUtils.height(context, 6)),
+                  SizedBox(height: ResponsiveUtils.height(context, compact ? 4 : 5)),
                   AppText(
                     text:
-                        'Enter your adventurer name to claim your starter gift. Only Aldric is unlocked at the start—earn coins in battle to recruit Raven and Ryo!',
-                    fontSize: ResponsiveUtils.fontSize(context, 11),
+                        'Enter your player name to claim your starter gift. Hero Aldric is unlocked for you—earn Gems in battles to unlock Raven and Ryo!',
+                    fontSize: ResponsiveUtils.fontSize(context, 10.5),
                     color: Colors.white.withValues(alpha: 0.9),
                     textAlign: TextAlign.center,
                   ),
-                  SizedBox(height: ResponsiveUtils.height(context, 10)),
-                  // Starter rewards showcase
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _rewardBadge(
-                        context,
-                        iconPath: AssetPaths.coinIcon,
-                        label: '500 Coins',
-                        color: AppColors.accentGold,
-                      ),
-                      SizedBox(width: ResponsiveUtils.width(context, 10)),
-                      _rewardBadge(
-                        context,
-                        iconPath: AssetPaths.gemIcon,
-                        label: '100 Gems',
-                        color: AppColors.highlightCyan,
-                      ),
-                      SizedBox(width: ResponsiveUtils.width(context, 10)),
-                      _heroStarterBadge(context),
-                    ],
-                  ),
-                  SizedBox(height: ResponsiveUtils.height(context, 12)),
+                  if (!compact) ...[
+                    SizedBox(height: ResponsiveUtils.height(context, 7)),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _rewardBadge(
+                          context,
+                          iconPath: AssetPaths.coinIcon,
+                          label: '500 Coins',
+                          color: AppColors.accentGold,
+                        ),
+                        _rewardBadge(
+                          context,
+                          iconPath: AssetPaths.gemIcon,
+                          label: '100 Gems',
+                          color: AppColors.highlightCyan,
+                        ),
+                        _heroStarterBadge(context),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: ResponsiveUtils.height(context, compact ? 6 : 8)),
                   TextField(
                     controller: _nameController,
                     maxLength: 20,
@@ -150,6 +160,7 @@ class _FirstEnterWelcomeModalState extends State<_FirstEnterWelcomeModal> {
                     ),
                     decoration: InputDecoration(
                       counterText: '',
+                      isDense: true,
                       hintText: 'Enter Player Name (e.g. Xander)',
                       hintStyle: TextStyle(
                         color: Colors.white54,
@@ -192,9 +203,9 @@ class _FirstEnterWelcomeModalState extends State<_FirstEnterWelcomeModal> {
                       ),
                     ),
                   ),
-                  SizedBox(height: ResponsiveUtils.height(context, 12)),
+                  SizedBox(height: ResponsiveUtils.height(context, compact ? 8 : 12)),
                   AppPaintedButton(
-                    height: ResponsiveUtils.height(context, 42),
+                    height: ResponsiveUtils.height(context, 40),
                     width: ResponsiveUtils.width(context, 240),
                     backgroundColors: AppColors.paintedGoldBackgroundColor,
                     onPressed: _submitting ? null : _submit,
@@ -209,7 +220,7 @@ class _FirstEnterWelcomeModalState extends State<_FirstEnterWelcomeModal> {
                           )
                         : AppText(
                             text: 'Claim 500 Coins & 100 Gems',
-                            fontSize: ResponsiveUtils.fontSize(context, 12.5),
+                            fontSize: ResponsiveUtils.fontSize(context, 12.2),
                             fontWeight: FontWeight.bold,
                             color: AppColors.textOnParchment,
                           ),

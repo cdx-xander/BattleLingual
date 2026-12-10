@@ -22,31 +22,35 @@ class GoogleSignInButton extends StatelessWidget {
       borderWidth: ResponsiveUtils.height(context, 3),
       cornerLength: ResponsiveUtils.width(context, 13),
       onPressed: isLoading ? null : onPressed,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (isLoading)
-            SizedBox(
-              width: ResponsiveUtils.height(context, 22),
-              height: ResponsiveUtils.height(context, 22),
-              child: const CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: AppColors.accentGold,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isLoading)
+              SizedBox(
+                width: ResponsiveUtils.height(context, 22),
+                height: ResponsiveUtils.height(context, 22),
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: AppColors.accentGold,
+                ),
+              )
+            else
+              SvgPicture.asset(
+                AssetPaths.googleIcon,
+                height: ResponsiveUtils.height(context, 24),
               ),
-            )
-          else
-            SvgPicture.asset(
-              AssetPaths.googleIcon,
-              height: ResponsiveUtils.height(context, 26),
+            SizedBox(width: ResponsiveUtils.width(context, 10)),
+            AppText(
+              text: isLoading ? 'Signing in...' : 'Continue with Google',
+              color: AppColors.textPrimary,
+              fontSize: ResponsiveUtils.fontSize(context, 17),
+              fontWeight: FontWeight.bold,
             ),
-          SizedBox(width: ResponsiveUtils.width(context, 10)),
-          AppText(
-            text: isLoading ? 'Signing in...' : 'Continue with Google',
-            color: AppColors.textPrimary,
-            fontSize: ResponsiveUtils.fontSize(context, 18),
-            fontWeight: FontWeight.bold,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
