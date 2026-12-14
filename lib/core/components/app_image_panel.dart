@@ -27,7 +27,10 @@ class AppImagePanel extends StatelessWidget {
       height: height,
       child: Stack(
         children: [
-          Image.asset(imagePath, fit: BoxFit.contain),
+          Image.asset(
+            imagePath,
+            fit: width == null && height != null ? BoxFit.contain : fit,
+          ),
           Padding(
             padding: padding,
             child: child,

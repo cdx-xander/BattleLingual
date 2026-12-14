@@ -1,6 +1,8 @@
-import 'package:battlelingual/core/constants/app_colors.dart';
-import 'package:battlelingual/core/services/game_state_service.dart';
+import 'package:battlelingual/core/components/app_center_toast.dart';
+import 'package:battlelingual/core/services/audio_service.dart';
+import 'package:battlelingual/core/utils/format_utils.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
+import 'package:battlelingual/features/shop/controller/shop_controller.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
 import 'package:battlelingual/features/shop/widgets/shop_background.dart';
 import 'package:battlelingual/features/shop/widgets/shop_filter_tabs.dart';
@@ -17,180 +19,112 @@ class ShopScreen extends StatefulWidget {
 }
 
 class _ShopScreenState extends State<ShopScreen> {
-  final GameStateService _state = GameStateService.instance;
-  HeroShopFilter _selectedFilter = HeroShopFilter.all;
-  late String _selectedHeroId;
+  late final ShopController _controller;
 
   @override
   void initState() {
     super.initState();
-    _state.addListener(_onStateChanged);
-    final heroes = _state.shopHeroes;
-    _selectedHeroId = heroes
-        .firstWhere(
-          (hero) => !hero.isOwned,
-          orElse: () => heroes.first,
-        )
-        .id;
+    _controller = ShopController();
   }
 
   @override
   void dispose() {
-    _state.removeListener(_onStateChanged);
+    _controller.dispose();
     super.dispose();
   }
 
-  void _onStateChanged() {
-    if (mounted) setState(() {});
-  }
-
-  List<HeroShopItem> get _heroes => _state.shopHeroes;
-  int get _coins => _state.coins;
-  int get _gems => _state.gems;
-  String get _equippedHeroId => _state.equippedHeroId;
-
-  List<HeroShopItem> get _filteredHeroes {
-    switch (_selectedFilter) {
-      case HeroShopFilter.all:
-        return _heroes;
-      case HeroShopFilter.available:
-        return _heroes.where((hero) => !hero.isOwned).toList();
-      case HeroShopFilter.owned:
-        return _heroes.where((hero) => hero.isOwned).toList();
-    }
-  }
-
-  HeroShopItem get _selectedHero {
-    return _heroes.firstWhere(
-      (hero) => hero.id == _selectedHeroId,
-      orElse: () => _heroes.first,
-    );
-  }
-
-  void _onFilterChanged(HeroShopFilter filter) {
-    setState(() {
-      _selectedFilter = filter;
-      final visible = _filteredHeroes;
-      if (visible.isNotEmpty &&
-          !visible.any((hero) => hero.id == _selectedHeroId)) {
-        _selectedHeroId = visible.first.id;
-      }
-    });
-  }
-
   Future<void> _onHeroActionPressed(HeroShopItem hero) async {
-    if (hero.isOwned) {
-      if (_equippedHeroId == hero.id) return;
-      await _state.equipHero(hero.id);
-      if (!mounted) return;
-      _showFeedback('${hero.name} selected!', AppColors.success);
-      return;
+    final result = await _controller.activateHero(hero);
+    if (!mounted || result == null) return;
+    if (result.success) {
+      AudioService.instance.playUpgrade();
     }
-
-    final result = await _state.unlockHero(hero.id);
-    if (!mounted) return;
-    _showFeedback(
-      result.message,
-      result.success ? AppColors.success : AppColors.error,
+    showCenterNoticeModal(
+      context,
+      message: result.message,
+      tone: result.success ? AppNoticeTone.success : AppNoticeTone.error,
     );
-  }
-
-  void _showFeedback(String message, Color backgroundColor) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: backgroundColor,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-  }
-
-  String _formatAmount(int value) {
-    final text = value.toString();
-    final buffer = StringBuffer();
-    for (int i = 0; i < text.length; i++) {
-      final reverseIndex = text.length - i;
-      buffer.write(text[i]);
-      if (reverseIndex > 1 && reverseIndex % 3 == 1) {
-        buffer.write(',');
-      }
-    }
-    return buffer.toString();
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleHeroes = _filteredHeroes;
-    final activeHero = _selectedHero;
-
     return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // BACKGROUND
-          const ShopBackground(),
+      body: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          final visibleHeroes = _controller.filteredHeroes;
+          final activeHero = _controller.selectedHero;
 
-          // TOP HEADER
-          Positioned(
-            top: ResponsiveUtils.height(context, 10),
-            left: ResponsiveUtils.width(context, 18),
-            right: ResponsiveUtils.width(context, 18),
-            height: ResponsiveUtils.height(context, 48),
-            child: ShopHeader(
-              coinAmount: _formatAmount(_coins),
-              gemAmount: _formatAmount(_gems),
-            ),
-          ),
-
-          // MAIN CONTENT (LEFT HERO GRID + RIGHT HERO DETAIL PANEL)
-          Positioned(
-            top: ResponsiveUtils.height(context, 66),
-            bottom: ResponsiveUtils.height(context, 12),
-            left: ResponsiveUtils.width(context, 18),
-            right: ResponsiveUtils.width(context, 18),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // LEFT SIDE: FILTER TABS + HERO GRID + BACK BUTTON
-                SizedBox(
-                  width: ResponsiveUtils.width(context, 365),
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              const ShopBackground(),
+              SafeArea(
+                child: Padding(
+                  padding: ResponsiveUtils.paddingSymmetric(
+                    context,
+                    horizontal: 18,
+                    vertical: 10,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ShopFilterTabs(
-                        selectedFilter: _selectedFilter,
-                        onFilterSelected: _onFilterChanged,
+                      SizedBox(
+                        height: ResponsiveUtils.height(context, 48),
+                        child: ShopHeader(
+                          coinAmount: formatCurrencyAmount(_controller.coins),
+                          gemAmount: formatCurrencyAmount(_controller.gems),
+                        ),
                       ),
-                      SizedBox(height: ResponsiveUtils.height(context, 5)),
+                      SizedBox(height: ResponsiveUtils.height(context, 8)),
                       Expanded(
-                        child: ShopHeroGrid(
-                          heroes: visibleHeroes,
-                          selectedHeroId: activeHero.id,
-                          onHeroSelected: (hero) {
-                            setState(() => _selectedHeroId = hero.id);
-                          },
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 44,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  ShopFilterTabs(
+                                    selectedFilter: _controller.selectedFilter,
+                                    onFilterSelected: _controller.selectFilter,
+                                  ),
+                                  SizedBox(
+                                    height: ResponsiveUtils.height(context, 6),
+                                  ),
+                                  Expanded(
+                                    child: ShopHeroGrid(
+                                      heroes: visibleHeroes,
+                                      selectedHeroId: activeHero.id,
+                                      onHeroSelected: (hero) =>
+                                          _controller.selectHero(hero.id),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: ResponsiveUtils.width(context, 12)),
+                            Expanded(
+                              flex: 56,
+                              child: ShopHeroDetailPanel(
+                                hero: activeHero,
+                                isEquipped:
+                                    _controller.equippedHeroId == activeHero.id,
+                                onActionPressed: () =>
+                                    _onHeroActionPressed(activeHero),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                SizedBox(width: ResponsiveUtils.width(context, 14)),
-
-                // RIGHT SIDE: SELECTED HERO DETAIL PANEL
-                Expanded(
-                  child: ShopHeroDetailPanel(
-                    hero: activeHero,
-                    isEquipped: _equippedHeroId == activeHero.id,
-                    onActionPressed: () => _onHeroActionPressed(activeHero),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

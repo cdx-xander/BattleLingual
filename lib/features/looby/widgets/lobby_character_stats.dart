@@ -33,99 +33,83 @@ class LobbyCharacterStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned(
-          top: ResponsiveUtils.height(context, 30),
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: AppPaintedPanel(
-            cornerLength: ResponsiveUtils.height(context, 15),
-            borderWidth: ResponsiveUtils.height(context, 3),
-            child: Padding(
-              padding: ResponsiveUtils.paddingOnly(context,top: 1,bottom: 1, left: 1, right: 5),
-              child: Column(
+    return AppPaintedPanel(
+      cornerLength: ResponsiveUtils.scale(context, 13),
+      borderWidth: 2.3,
+      padding: ResponsiveUtils.paddingAll(context, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppPaintedPanel(
+            cornerLength: ResponsiveUtils.scale(context, 7),
+            borderWidth: 1.4,
+            backgroundColors: const [
+              AppColors.surfaceSlate,
+              AppColors.backgroundDark,
+            ],
+            shadowBlur: 3,
+            shadowOffset: const Offset(0, 2),
+            padding: ResponsiveUtils.paddingSymmetric(
+              context,
+              horizontal: 8,
+              vertical: 4,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: _statRow(
-                      text: 'Health',
-                      currentValue: currentHealth,
-                      maxValue: maxHealth,
-                      color: Colors.red,
-                      iconPath: AssetPaths.hpIcon,
-                      context: context,
-                    ),
+                  AppText(
+                    text: characterName,
+                    fontSize: ResponsiveUtils.fontSize(context, 15.5),
+                    fontWeight: FontWeight.bold,
                   ),
-
-                  SizedBox(height: ResponsiveUtils.height(context, 5)),
-
-                  Expanded(
-                    child: _statRow(
-                      text: 'Defense',
-                      currentValue: currentDefense,
-                      maxValue: maxDefense,
-                      color: const Color(0xFF93D792),
-                      iconPath: AssetPaths.shieldIcon,
-                      context: context,
-                    ),
-                  ),
-
-                  SizedBox(height: ResponsiveUtils.height(context, 5)),
-
-                  Expanded(
-                    child: _statRow(
-                      text: 'Attack',
-                      currentValue: currentAttack,
-                      maxValue: maxAttack,
-                      color: const Color(0xFF7F36F4),
-                      iconPath: AssetPaths.swordIcon,
-                      context: context,
-                    ),
+                  SizedBox(width: ResponsiveUtils.width(context, 6)),
+                  AppText(
+                    text: 'Lv. $level',
+                    fontSize: ResponsiveUtils.fontSize(context, 11.5),
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.accentGold,
                   ),
                 ],
               ),
             ),
           ),
-        ),
-
-        Positioned(
-          top: 0,
-          height: ResponsiveUtils.height(context, 40),
-          left: ResponsiveUtils.width(context, 14),
-          right: ResponsiveUtils.width(context, 14),
-          child: AppPaintedPanel(
-            cornerLength: ResponsiveUtils.height(context, 15),
-            borderWidth: ResponsiveUtils.height(context, 3),
-            padding: ResponsiveUtils.paddingSymmetric(
-              context,
-              horizontal: 8,
-            ),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppText(
-                      text: characterName,
-                      fontSize: ResponsiveUtils.fontSize(context, 18),
-                      fontWeight: FontWeight.bold,
-                    ),
-                    SizedBox(width: ResponsiveUtils.width(context, 6)),
-                    AppText(
-                      text: 'Lv. $level',
-                      fontSize: ResponsiveUtils.fontSize(context, 13),
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.accentGold,
-                    ),
-                  ],
-                ),
-              ),
+          SizedBox(height: ResponsiveUtils.height(context, 7)),
+          Expanded(
+            child: _statRow(
+              text: 'Health',
+              currentValue: currentHealth,
+              maxValue: maxHealth,
+              color: const Color(0xFFE04856),
+              iconPath: AssetPaths.hpIcon,
+              context: context,
             ),
           ),
-        ),
-      ],
+          SizedBox(height: ResponsiveUtils.height(context, 4)),
+          Expanded(
+            child: _statRow(
+              text: 'Defense',
+              currentValue: currentDefense,
+              maxValue: maxDefense,
+              color: const Color(0xFF6CCF7E),
+              iconPath: AssetPaths.shieldIcon,
+              context: context,
+            ),
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 4)),
+          Expanded(
+            child: _statRow(
+              text: 'Attack',
+              currentValue: currentAttack,
+              maxValue: maxAttack,
+              color: const Color(0xFF9C66F5),
+              iconPath: AssetPaths.swordIcon,
+              context: context,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -141,39 +125,36 @@ class LobbyCharacterStats extends StatelessWidget {
       children: [
         SvgPicture.asset(
           iconPath,
-          width: ResponsiveUtils.width(context, 40),
+          width: ResponsiveUtils.scale(context, 24),
+          height: ResponsiveUtils.scale(context, 24),
         ),
-    
-        SizedBox(width: ResponsiveUtils.width(context, 5)),    
-
+        SizedBox(width: ResponsiveUtils.width(context, 7)),
         Expanded(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: ResponsiveUtils.height(context, 20),
-                width: double.infinity,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: AppText(
-                    text: '$text  ${currentValue.toInt()}',
-                  ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: AppText(
+                  text: '$text  ${currentValue.toInt()}',
+                  fontSize: ResponsiveUtils.fontSize(context, 11.5),
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-    
-              SizedBox(height: ResponsiveUtils.height(context, 1)),
-
-              LinearProgressIndicator(
-                backgroundColor: AppColors.statsBg,
-                value: maxValue > 0
-                    ? (currentValue / maxValue).clamp(0.0, 1.0)
-                    : 0.0,
-                minHeight: ResponsiveUtils.height(context, 5),
-                color: color,
-              )
-             
+              SizedBox(height: ResponsiveUtils.height(context, 3)),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(
+                  backgroundColor: AppColors.statsBg,
+                  value: maxValue > 0
+                      ? (currentValue / maxValue).clamp(0.0, 1.0)
+                      : 0.0,
+                  minHeight: ResponsiveUtils.height(context, 5),
+                  color: color,
+                ),
+              ),
             ],
           ),
         ),

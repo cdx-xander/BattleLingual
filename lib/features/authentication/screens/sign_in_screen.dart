@@ -4,16 +4,16 @@ import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/services/cloud_sync_service.dart';
-import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
+import 'package:battlelingual/features/authentication/controller/sign_in_controller.dart';
 import 'package:battlelingual/features/authentication/widgets/terms_privacy_dialog.dart';
 import 'package:battlelingual/features/authentication/widgets/vocabulary_sync_dialog.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/google_sign_in_button.dart';
 import '../widgets/sign_in_background.dart';
 import '../widgets/sign_in_logo.dart';
 import '../widgets/sign_in_panel.dart';
-import '../widgets/google_sign_in_button.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -23,75 +23,53 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  bool _termsAccepted = false;
-  bool _isLoading = false;
-  String? _errorMessage;
+  late final SignInController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = SignInController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   Future<void> _openTermsDialog() async {
     final accepted = await showTermsAndPrivacyDialog(context);
     if (!mounted) return;
     if (accepted == true) {
-      setState(() {
-        _termsAccepted = true;
-        _errorMessage = null;
-      });
+      _controller.setTermsAccepted(true);
     }
   }
 
   Future<void> _handleGoogleSignIn() async {
-    if (_isLoading) return;
-    if (!_termsAccepted) {
-      setState(() {
-        _errorMessage =
-            'Please accept the Terms & Privacy Policy before signing in.';
-      });
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    final outcome = await GameStateService.instance.signInWithGoogle(
-      termsAccepted: _termsAccepted,
-    );
-
-    if (!mounted) return;
+    final outcome = await _controller.attemptGoogleSignIn();
+    if (!mounted || outcome == null) return;
 
     if (outcome.conflict != null) {
-      setState(() => _isLoading = false);
       final takeOver = await _showConflictDialog(outcome.conflict!);
       if (!mounted) return;
       if (takeOver == true) {
-        setState(() => _isLoading = true);
-        final resolved =
-            await GameStateService.instance.resolvePendingSignInTakeOver();
+        final resolved = await _controller.resolveDeviceTakeOver();
         if (!mounted) return;
-        setState(() => _isLoading = false);
         if (resolved.success) {
           await showVocabularySyncDialog(context);
           if (!mounted) return;
           Navigator.pushReplacementNamed(context, AppRoutes.lobby);
-        } else {
-          setState(() => _errorMessage = resolved.errorMessage);
         }
       } else {
-        GameStateService.instance.clearPendingSignInConflict();
+        _controller.cancelDeviceConflict();
       }
       return;
     }
-
-    setState(() => _isLoading = false);
 
     if (outcome.success) {
       await showVocabularySyncDialog(context);
       if (!mounted) return;
       Navigator.pushReplacementNamed(context, AppRoutes.lobby);
-    } else {
-      setState(() {
-        _errorMessage = outcome.errorMessage ?? 'Unable to sign in.';
-      });
     }
   }
 
@@ -139,7 +117,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     AppPaintedButton(
-                      height: ResponsiveUtils.height(ctx, 38),
+                      height: ResponsiveUtils.height(ctx, 36),
                       width: ResponsiveUtils.width(ctx, 105),
                       onPressed: () => Navigator.of(ctx).pop(false),
                       child: AppText(
@@ -150,7 +128,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     ),
                     SizedBox(width: ResponsiveUtils.width(ctx, 10)),
                     AppPaintedButton(
-                      height: ResponsiveUtils.height(ctx, 38),
+                      height: ResponsiveUtils.height(ctx, 36),
                       width: ResponsiveUtils.width(ctx, 185),
                       backgroundColors: AppColors.paintedGoldBackgroundColor,
                       onPressed: () => Navigator.of(ctx).pop(true),
@@ -175,45 +153,57 @@ class _SignInScreenState extends State<SignInScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          const SignInBackground(),
-          Positioned(
-            top: ResponsiveUtils.height(context, 16),
-            left: 0,
-            right: 0,
-            height: ResponsiveUtils.height(context, 65),
-            child: const SignInLogo(),
-          ),
-          Positioned(
-            top: ResponsiveUtils.height(context, 88),
-            left: ResponsiveUtils.width(context, 160),
-            right: ResponsiveUtils.width(context, 160),
-            height: ResponsiveUtils.height(context, 200),
-            child: SignInPanel(
-              termsAccepted: _termsAccepted,
-              onTermsChanged: (val) {
-                setState(() {
-                  _termsAccepted = val;
-                  if (val) _errorMessage = null;
-                });
-              },
-              onViewTerms: _openTermsDialog,
-              errorMessage: _errorMessage,
-            ),
-          ),
-          Positioned(
-            left: ResponsiveUtils.width(context, 235),
-            right: ResponsiveUtils.width(context, 235),
-            height: ResponsiveUtils.height(context, 48),
-            bottom: ResponsiveUtils.height(context, 26),
-            child: GoogleSignInButton(
-              isLoading: _isLoading,
-              onPressed: _handleGoogleSignIn,
-            ),
-          ),
-        ],
+      body: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              const SignInBackground(),
+              SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: ResponsiveUtils.paddingSymmetric(
+                      context,
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: ResponsiveUtils.width(context, 520),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: ResponsiveUtils.height(context, 64),
+                            child: const SignInLogo(),
+                          ),
+                          SizedBox(height: ResponsiveUtils.height(context, 10)),
+                          SignInPanel(
+                            termsAccepted: _controller.termsAccepted,
+                            onTermsChanged: _controller.setTermsAccepted,
+                            onViewTerms: _openTermsDialog,
+                            errorMessage: _controller.errorMessage,
+                          ),
+                          SizedBox(height: ResponsiveUtils.height(context, 14)),
+                          SizedBox(
+                            width: ResponsiveUtils.width(context, 285),
+                            height: ResponsiveUtils.height(context, 46),
+                            child: GoogleSignInButton(
+                              isLoading: _controller.isLoading,
+                              onPressed: _handleGoogleSignIn,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

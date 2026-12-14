@@ -28,9 +28,12 @@ class SignInPanel extends StatelessWidget {
       ),
       borderWidth: ResponsiveUtils.width(context, 3),
       cornerLength: ResponsiveUtils.width(context, 20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
+      child: Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
           AppText(
             text: 'Welcome, Adventurer!',
             color: AppColors.accentGold,
@@ -129,7 +132,9 @@ class SignInPanel extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ],
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

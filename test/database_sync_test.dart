@@ -28,7 +28,8 @@ class _FakeCloudBackend implements CloudBackend {
 
   @override
   Future<AuthAccountInfo> signInWithGoogle() async {
-    final user = authUser ??
+    final user =
+        authUser ??
         const AuthAccountInfo(
           uid: 'uid_alice',
           email: 'alice@example.com',
@@ -141,12 +142,15 @@ void main() {
   });
 
   group('SQLite Persistence, Onboarding, Lore, Sync & Device Conflict', () {
-    test('shop hero lore replaces skills with non-empty background stories', () {
-      for (final hero in defaultHeroShopItems) {
-        expect(hero.loreTitle.trim(), isNotEmpty);
-        expect(hero.backgroundHistory.trim(), isNotEmpty);
-      }
-    });
+    test(
+      'shop hero lore replaces skills with non-empty background stories',
+      () {
+        for (final hero in defaultHeroShopItems) {
+          expect(hero.loreTitle.trim(), isNotEmpty);
+          expect(hero.backgroundHistory.trim(), isNotEmpty);
+        }
+      },
+    );
 
     test('sign-in requires Terms acceptance and onboarding awards 500c + 100g with only Aldric unlocked', () async {
       final gs = GameStateService.instance;
@@ -169,7 +173,9 @@ void main() {
       expect(gs.isHeroUnlocked('ryo'), isFalse);
 
       // Initial collection achievements reflect 1 unlocked hero (Aldric)
-      final recruiter = gs.achievements.firstWhere((a) => a.id == 'hero_recruiter');
+      final recruiter = gs.achievements.firstWhere(
+        (a) => a.id == 'hero_recruiter',
+      );
       expect(recruiter.currentProgress, 1);
 
       // Name validation
@@ -251,7 +257,8 @@ void main() {
       // Backup state before simulating Device B login
       await gs.backupNow();
       expect(
-        cloudBackend.docs['uid_alice']!['achievements']['first_blood']['isClaimed'],
+        cloudBackend
+            .docs['uid_alice']!['achievements']['first_blood']['isClaimed'],
         isTrue,
       );
 
@@ -363,16 +370,12 @@ void main() {
         },
       ]);
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(
-        gs.libraryWords.any((w) => w.spanish == 'Bienvenido'),
-        isTrue,
-      );
+      expect(gs.libraryWords.any((w) => w.spanish == 'Bienvenido'), isTrue);
 
       // Missing a word marks it due first for spaced review on next round
-      final missedWord =
-          gs.wordsForCategory(LibraryCategory.greetings).firstWhere(
-                (w) => w.spanish == 'Mucho gusto',
-              );
+      final missedWord = gs
+          .wordsForCategory(LibraryCategory.greetings)
+          .firstWhere((w) => w.spanish == 'Mucho gusto');
       await gs.recordInBattleAnswer(word: missedWord, isCorrect: false);
       final reordered = gs.wordsForCategory(LibraryCategory.greetings);
       expect(reordered.first.spanish, 'Mucho gusto');
@@ -451,80 +454,78 @@ void main() {
       expect(gs.activeConflictDeviceName, 'Pixel 9');
     });
 
-    testWidgets('Lobby shows first-enter gift modal, beginner guide, and clickable profile hub', (tester) async {
+    testWidgets(
+      'Lobby shows first-enter gift modal, beginner guide, and clickable profile hub',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final gs = GameStateService.instance;
+        await tester.runAsync(() async {
+          await gs.initialize();
+          await gs.signInWithGoogle(termsAccepted: true);
+        });
+
+        await tester.pumpWidget(const MaterialApp(home: LobbyScreen()));
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // First-enter onboarding modal appears immediately
+        expect(find.text('Welcome to BattleLingual!'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'Nova');
+        await tester.ensureVisible(find.text('Claim 500 Coins & 100 Gems'));
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Claim 500 Coins & 100 Gems'));
+          await tester.pump(const Duration(milliseconds: 200));
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        });
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
+
+        // Beginner tutorial automatically follows for brand-new players
+        expect(find.text('Your Profile & Cloud Save'), findsOneWidget);
+        await tester.runAsync(() async {
+          await tester.tap(find.text('Skip'));
+          await tester.pump(const Duration(milliseconds: 200));
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        });
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(gs.username, 'Nova');
+        expect(gs.coins, 500);
+        expect(gs.gems, 100);
+        expect(find.text('500'), findsOneWidget);
+        expect(find.text('100'), findsOneWidget);
+
+        // Click user profile -> opens Player Profile & Cloud Backup modal
+        await tester.tap(find.text('Nova'));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text('Player Profile & Cloud Backup'), findsOneWidget);
+        expect(
+          find.text('Auto-sync when internet connection is detected'),
+          findsOneWidget,
+        );
+
+        // Switch to Backup & Logs tab
+        await tester.tap(find.text('Backup & Logs'));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text('Last Cloud Backup'), findsOneWidget);
+        expect(find.text('Last Cloud Restore'), findsOneWidget);
+
+        await tester.runAsync(() => gs.resetForTesting());
+      },
+    );
+
+    testWidgets('SignInScreen blocks sign-in until Terms checkbox is checked', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1280, 720);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final gs = GameStateService.instance;
-      await tester.runAsync(() async {
-        await gs.initialize();
-        await gs.signInWithGoogle(termsAccepted: true);
-      });
-
-      await tester.pumpWidget(
-        const MaterialApp(home: LobbyScreen()),
-      );
-      await tester.pump(const Duration(milliseconds: 200));
-
-      // First-enter onboarding modal appears immediately
-      expect(find.text('Welcome to BattleLingual!'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), 'Nova');
-      await tester.ensureVisible(find.text('Claim 500 Coins & 100 Gems'));
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Claim 500 Coins & 100 Gems'));
-        await tester.pump(const Duration(milliseconds: 200));
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-      });
-      await tester.pump(const Duration(milliseconds: 250));
-      await tester.pump(const Duration(milliseconds: 250));
-
-      // Beginner tutorial automatically follows for brand-new players
-      expect(
-        find.text('Welcome! How to Learn Spanish Here'),
-        findsOneWidget,
-      );
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Skip'));
-        await tester.pump(const Duration(milliseconds: 200));
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-      });
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(gs.username, 'Nova');
-      expect(gs.coins, 500);
-      expect(gs.gems, 100);
-      expect(find.text('500'), findsOneWidget);
-      expect(find.text('100'), findsOneWidget);
-
-      // Click user profile -> opens Player Profile & Cloud Backup modal
-      await tester.tap(find.text('Nova'));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Player Profile & Cloud Backup'), findsOneWidget);
-      expect(
-        find.text('Auto-sync when internet connection is detected'),
-        findsOneWidget,
-      );
-
-      // Switch to Backup & Logs tab
-      await tester.tap(find.text('Backup & Logs'));
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Last Cloud Backup'), findsOneWidget);
-      expect(find.text('Last Cloud Restore'), findsOneWidget);
-
-      await tester.runAsync(() => gs.resetForTesting());
-    });
-
-    testWidgets('SignInScreen blocks sign-in until Terms checkbox is checked', (tester) async {
-      tester.view.physicalSize = const Size(1280, 720);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      await tester.pumpWidget(
-        const MaterialApp(home: SignInScreen()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: SignInScreen()));
       await tester.pump(const Duration(milliseconds: 200));
 
       await tester.tap(find.text('Continue with Google'));

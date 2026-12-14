@@ -702,6 +702,7 @@ class AppDatabase {
             exampleEnglish: item.exampleEnglish,
             deeplVerified: true,
             status: 'approved',
+            reviewStage: item.isMastered ? 1 : 0,
           ).toSqlMap(),
           conflictAlgorithm: ConflictAlgorithm.ignore,
         );
@@ -798,6 +799,24 @@ class AppDatabase {
     });
   }
 
+  /// Updates mastery flag for a word in SQLite when toggled in the Library.
+  Future<void> setWordMastered({
+    required String wordId,
+    required bool isMastered,
+  }) async {
+    final db = await database;
+    await db.update(
+      'vocabulary_words',
+      {
+        'wrong_count': isMastered ? 0 : 0,
+        'review_stage': isMastered ? 1 : 0,
+        if (isMastered) 'next_review_at': null,
+      },
+      where: 'id = ?',
+      whereArgs: [wordId],
+    );
+  }
+
   /// Records spaced review state using intervals [1, 3, 7, 14] days on missed words.
   Future<void> recordWordReview({
     required String wordId,
@@ -822,11 +841,12 @@ class AppDatabase {
 
     if (isCorrect) {
       if (existing.wrongCount > 0) {
-        nextStage = (existing.reviewStage + 1).clamp(0, intervals.length - 1);
-        nextWrongCount = existing.wrongCount;
-        nextReviewAt = now.add(Duration(days: intervals[nextStage]));
+        nextWrongCount = existing.wrongCount - 1;
+        nextStage = (existing.reviewStage + 1).clamp(1, intervals.length);
+        final intervalDays = intervals[(nextStage - 1).clamp(0, intervals.length - 1)];
+        nextReviewAt = now.add(Duration(days: intervalDays));
       } else {
-        nextStage = 0;
+        nextStage = existing.reviewStage > 0 ? existing.reviewStage : 1;
         nextWrongCount = 0;
         nextReviewAt = null;
       }

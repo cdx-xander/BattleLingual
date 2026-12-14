@@ -35,10 +35,8 @@ class TiledMapLoader {
     final tileWidth = int.parse(mapAttrs['tilewidth'] ?? '32');
     final tileHeight = int.parse(mapAttrs['tileheight'] ?? '32');
 
-    int groundFirstGid = 1;
-    int groundColumns = 32;
-    String groundImagePath = '';
-    final Map<int, String> objectGidToPath = {};
+    final List<_GroundSheetSpec> sheetSpecs = [];
+    final Map<int, String> gidToImagePath = {};
 
     for (final match in _tilesetTagRegex.allMatches(tmxXml)) {
       final attrs = _parseAttrs(match.group(1) ?? '');
@@ -47,26 +45,53 @@ class TiledMapLoader {
       final tsxSource = attrs['source'];
 
       if (tsxSource != null && tsxSource.isNotEmpty) {
-        final tsxXml = await rootBundle.loadString('$baseDir$tsxSource');
-        for (final tileMatch in _tileTagRegex.allMatches(tsxXml)) {
-          final id = int.parse(tileMatch.group(1)!);
-          final tileBody = tileMatch.group(2) ?? '';
-          final imgMatch = _imageTagRegex.firstMatch(tileBody);
-          if (imgMatch != null) {
-            final imgAttrs = _parseAttrs(imgMatch.group(1) ?? '');
-            final src = imgAttrs['source'];
-            if (src != null && src.isNotEmpty) {
-              objectGidToPath[firstGid + id] = '$baseDir$src';
-            }
-          }
-        }
+        final tsxPath = _resolveAssetPath(baseDir, tsxSource);
+        final tsxDir = tsxPath.substring(0, tsxPath.lastIndexOf('/') + 1);
+        final tsxXml = await rootBundle.loadString(tsxPath);
+        _collectInlineTileImages(
+          xmlBody: tsxXml,
+          firstGid: firstGid,
+          baseDir: tsxDir,
+          out: gidToImagePath,
+        );
       } else {
-        groundFirstGid = firstGid;
-        groundColumns = int.parse(attrs['columns'] ?? '32');
-        final imgMatch = _imageTagRegex.firstMatch(body);
-        if (imgMatch != null) {
-          final imgAttrs = _parseAttrs(imgMatch.group(1) ?? '');
-          groundImagePath = '$baseDir${imgAttrs['source'] ?? ''}';
+        // Inline tileset: either individual <tile><image/></tile> sprites or a sheet <image/>.
+        final hasInlineImages = _collectInlineTileImages(
+          xmlBody: body,
+          firstGid: firstGid,
+          baseDir: baseDir,
+          out: gidToImagePath,
+        );
+        final sheetImgMatch = _imageTagRegex.firstMatch(body);
+        if (!hasInlineImages && sheetImgMatch != null) {
+          final imgAttrs = _parseAttrs(sheetImgMatch.group(1) ?? '');
+          final columns = int.parse(attrs['columns'] ?? '32');
+          final tileCount = int.parse(attrs['tilecount'] ?? '8192');
+          sheetSpecs.add(
+            _GroundSheetSpec(
+              firstGid: firstGid,
+              columns: columns,
+              tileCount: tileCount,
+              imagePath: _resolveAssetPath(baseDir, imgAttrs['source'] ?? ''),
+            ),
+          );
+        } else if (hasInlineImages && sheetImgMatch != null) {
+          // Some maps attach <tile><properties/></tile> and a sheet <image/> together,
+          // check if first <image> precedes any <tile> tag (meaning it's the sheet itself).
+          final firstTilePos = body.indexOf('<tile');
+          if (firstTilePos == -1 || sheetImgMatch.start < firstTilePos) {
+            final imgAttrs = _parseAttrs(sheetImgMatch.group(1) ?? '');
+            final columns = int.parse(attrs['columns'] ?? '8');
+            final tileCount = int.parse(attrs['tilecount'] ?? '8');
+            sheetSpecs.add(
+              _GroundSheetSpec(
+                firstGid: firstGid,
+                columns: columns,
+                tileCount: tileCount,
+                imagePath: _resolveAssetPath(baseDir, imgAttrs['source'] ?? ''),
+              ),
+            );
+          }
         }
       }
     }
@@ -94,15 +119,29 @@ class TiledMapLoader {
       end: config.endTile,
     );
 
+    // Collect any per-tile sprite overlays referenced directly inside the Ground layer.
+    final Map<int, String> groundSpritePaths = {};
+    final Set<String> neededOverlayImages = {};
+    for (final gid in groundTiles) {
+      if (gid <= 0) continue;
+      if (sheetSpecs.any((s) => gid >= s.firstGid && gid < s.firstGid + s.tileCount)) {
+        continue;
+      }
+      final spritePath = gidToImagePath[gid];
+      if (spritePath != null) {
+        groundSpritePaths[gid] = spritePath;
+        neededOverlayImages.add(spritePath);
+      }
+    }
+
     // Parse objects and skip any whose footprint collides with the walkable road.
     final List<TiledMapObject> objects = [];
-    final Set<String> neededObjectImages = {};
 
     for (final objMatch in _objectTagRegex.allMatches(tmxXml)) {
       final attrs = _parseAttrs(objMatch.group(1) ?? '');
       final gid = int.tryParse(attrs['gid'] ?? '');
       if (gid == null) continue;
-      final imgPath = objectGidToPath[gid];
+      final imgPath = gidToImagePath[gid];
       if (imgPath == null) continue;
 
       final x = double.tryParse(attrs['x'] ?? '0') ?? 0;
@@ -135,20 +174,51 @@ class TiledMapLoader {
           imagePath: imgPath,
         ),
       );
-      neededObjectImages.add(imgPath);
+      neededOverlayImages.add(imgPath);
     }
 
     objects.sort((a, b) => a.bottom.compareTo(b.bottom));
 
-    // Decode ground sheet + needed object sprites in parallel.
-    final groundFuture = _decodeAssetImage(groundImagePath);
-    final objImagePaths = neededObjectImages.toList();
-    final objDecoded = await Future.wait(objImagePaths.map(_decodeAssetImage));
+    // Decode all ground tilesheets + needed sprite images in parallel.
+    final sheetFutures = Future.wait(
+      sheetSpecs.map((s) => _decodeAssetImage(s.imagePath)),
+    );
+    final overlayPaths = neededOverlayImages.toList();
+    final overlayFutures = Future.wait(overlayPaths.map(_decodeAssetImage));
+
+    final decodedSheets = await sheetFutures;
+    final decodedOverlays = await overlayFutures;
+
+    final groundTilesets = [
+      for (int i = 0; i < sheetSpecs.length; i++)
+        GroundTileset(
+          firstGid: sheetSpecs[i].firstGid,
+          columns: sheetSpecs[i].columns,
+          tileCount: sheetSpecs[i].tileCount,
+          sheet: decodedSheets[i],
+        ),
+    ]..sort((a, b) => b.firstGid.compareTo(a.firstGid));
+
     final objectImages = <String, ui.Image>{
-      for (int i = 0; i < objImagePaths.length; i++)
-        objImagePaths[i]: objDecoded[i],
+      for (int i = 0; i < overlayPaths.length; i++)
+        overlayPaths[i]: decodedOverlays[i],
     };
-    final groundSheet = await groundFuture;
+    final groundTileSprites = <int, ui.Image>{
+      for (final entry in groundSpritePaths.entries)
+        if (objectImages[entry.value] != null) entry.key: objectImages[entry.value]!,
+    };
+
+    final miniMapImage = _renderMiniMapThumbnail(
+      width: width,
+      height: height,
+      tileWidth: tileWidth,
+      tileHeight: tileHeight,
+      groundTilesets: groundTilesets,
+      groundTiles: groundTiles,
+      groundTileSprites: groundTileSprites,
+      objects: objects,
+      objectImages: objectImages,
+    );
 
     return LoadedBattleMap(
       config: config,
@@ -156,15 +226,143 @@ class TiledMapLoader {
       height: height,
       tileWidth: tileWidth,
       tileHeight: tileHeight,
-      groundFirstGid: groundFirstGid,
-      groundColumns: groundColumns,
+      groundTilesets: groundTilesets,
       groundTiles: groundTiles,
-      groundSheet: groundSheet,
+      groundTileSprites: groundTileSprites,
       objects: objects,
       objectImages: objectImages,
       walkableGrid: walkableGrid,
       orderedPath: orderedPath,
+      miniMapImage: miniMapImage,
     );
+  }
+
+  static ui.Image? _renderMiniMapThumbnail({
+    required int width,
+    required int height,
+    required int tileWidth,
+    required int tileHeight,
+    required List<GroundTileset> groundTilesets,
+    required Int32List groundTiles,
+    required Map<int, ui.Image> groundTileSprites,
+    required List<TiledMapObject> objects,
+    required Map<String, ui.Image> objectImages,
+  }) {
+    final worldW = width * tileWidth.toDouble();
+    final worldH = height * tileHeight.toDouble();
+    if (worldW <= 0 || worldH <= 0) return null;
+
+    const maxThumbDim = 260.0;
+    final scale = maxThumbDim / max(worldW, worldH);
+    final outW = max(32, (worldW * scale).round());
+    final outH = max(24, (worldH * scale).round());
+
+    try {
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(
+        recorder,
+        ui.Rect.fromLTWH(0, 0, outW.toDouble(), outH.toDouble()),
+      );
+      canvas.scale(scale, scale);
+
+      final tilePaint = ui.Paint()..filterQuality = ui.FilterQuality.low;
+      final objPaint = ui.Paint()..filterQuality = ui.FilterQuality.low;
+      final tw = tileWidth.toDouble();
+      final th = tileHeight.toDouble();
+      final baseSheet = groundTilesets.isNotEmpty ? groundTilesets.last : null;
+
+      for (int ty = 0; ty < height; ty++) {
+        final rowOffset = ty * width;
+        for (int tx = 0; tx < width; tx++) {
+          final gid = groundTiles[rowOffset + tx];
+          if (gid <= 0) continue;
+
+          final sprite = groundTileSprites[gid];
+          if (sprite != null) {
+            if (baseSheet != null) {
+              canvas.drawImageRect(
+                baseSheet.sheet,
+                ui.Rect.fromLTWH(0, 0, tw, th),
+                ui.Rect.fromLTWH(tx * tw, ty * th, tw, th),
+                tilePaint,
+              );
+            }
+            canvas.drawImageRect(
+              sprite,
+              ui.Rect.fromLTWH(
+                0,
+                0,
+                sprite.width.toDouble(),
+                sprite.height.toDouble(),
+              ),
+              ui.Rect.fromLTWH(tx * tw, ty * th, tw, th),
+              tilePaint,
+            );
+            continue;
+          }
+
+          for (final ts in groundTilesets) {
+            if (ts.containsGid(gid)) {
+              final idx = gid - ts.firstGid;
+              final sx = (idx % ts.columns) * tw;
+              final sy = (idx ~/ ts.columns) * th;
+              canvas.drawImageRect(
+                ts.sheet,
+                ui.Rect.fromLTWH(sx, sy, tw, th),
+                ui.Rect.fromLTWH(tx * tw, ty * th, tw, th),
+                tilePaint,
+              );
+              break;
+            }
+          }
+        }
+      }
+
+      for (final obj in objects) {
+        final img = objectImages[obj.imagePath];
+        if (img == null) continue;
+        canvas.drawImageRect(
+          img,
+          ui.Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+          ui.Rect.fromLTWH(obj.x, obj.y, obj.width, obj.height),
+          objPaint,
+        );
+      }
+
+      final picture = recorder.endRecording();
+      final image = picture.toImageSync(outW, outH);
+      picture.dispose();
+      return image;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static bool _collectInlineTileImages({
+    required String xmlBody,
+    required int firstGid,
+    required String baseDir,
+    required Map<int, String> out,
+  }) {
+    bool foundImage = false;
+    for (final tileMatch in _tileTagRegex.allMatches(xmlBody)) {
+      final id = int.parse(tileMatch.group(1)!);
+      final tileBody = tileMatch.group(2) ?? '';
+      final imgMatch = _imageTagRegex.firstMatch(tileBody);
+      if (imgMatch == null) continue;
+      final imgAttrs = _parseAttrs(imgMatch.group(1) ?? '');
+      final src = imgAttrs['source'];
+      if (src != null && src.isNotEmpty) {
+        out[firstGid + id] = _resolveAssetPath(baseDir, src);
+        foundImage = true;
+      }
+    }
+    return foundImage;
+  }
+
+  static String _resolveAssetPath(String baseDir, String relativePath) {
+    final normalized = relativePath.replaceAll('\\', '/');
+    return Uri(path: baseDir).resolve(normalized).path;
   }
 
   static Future<ui.Image> _decodeAssetImage(String assetPath) async {
@@ -320,4 +518,18 @@ class TiledMapLoader {
     }
     return path.reversed.toList();
   }
+}
+
+class _GroundSheetSpec {
+  final int firstGid;
+  final int columns;
+  final int tileCount;
+  final String imagePath;
+
+  const _GroundSheetSpec({
+    required this.firstGid,
+    required this.columns,
+    required this.tileCount,
+    required this.imagePath,
+  });
 }

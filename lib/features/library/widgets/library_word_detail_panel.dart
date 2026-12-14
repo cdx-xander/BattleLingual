@@ -17,6 +17,7 @@ class LibraryWordDetailPanel extends StatelessWidget {
   final VoidCallback onToggleMastered;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final Key? speakButtonKey;
 
   const LibraryWordDetailPanel({
     super.key,
@@ -30,6 +31,7 @@ class LibraryWordDetailPanel extends StatelessWidget {
     required this.onToggleMastered,
     required this.onPrevious,
     required this.onNext,
+    this.speakButtonKey,
   });
 
   @override
@@ -158,6 +160,7 @@ class LibraryWordDetailPanel extends StatelessWidget {
 
                   // Primary TTS Speak Button
                   AppPaintedButton(
+                    key: speakButtonKey,
                     height: ResponsiveUtils.height(context, 36),
                     cornerLength: ResponsiveUtils.scale(context, 9),
                     borderWidth: ResponsiveUtils.scale(context, 2.2),
@@ -194,7 +197,7 @@ class LibraryWordDetailPanel extends StatelessWidget {
                   // Example Sentence Box with its own TTS button
                   AppPaintedPanel(
                     cornerLength: ResponsiveUtils.scale(context, 10),
-                    borderWidth: ResponsiveUtils.scale(context, 1.8),
+                    borderWidth: 1.5,
                     backgroundColors: const [
                       AppColors.backgroundDark,
                       AppColors.buttonBlueDark,

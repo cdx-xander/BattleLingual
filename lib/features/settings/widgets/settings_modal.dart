@@ -1,21 +1,20 @@
-import 'package:battlelingual/core/components/app_image_button.dart';
 import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_reward_strip.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
-import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
-import 'package:battlelingual/features/tutorial/widgets/interactive_tutorial_modal.dart';
+import 'package:battlelingual/features/settings/controller/settings_controller.dart';
+import 'package:battlelingual/features/tutorial/controller/tutorial_controller.dart';
 import 'package:flutter/material.dart';
 
 /// Opens the Settings modal window.
 ///
 /// In the Lobby (`inGame: false`), shows audio controls and the looping lobby
 /// track selector. In Gameplay (`inGame: true`), shows only Game Ambience and
-/// SFX controls, current battle session details, and asset action buttons for
-/// Restart and Lobby.
+/// SFX controls, current battle session details, and uniform painted action
+/// buttons for Resume, Restart, and Lobby.
 Future<void> showSettingsModal(
   BuildContext context, {
   bool inGame = false,
@@ -58,7 +57,7 @@ Future<void> showSettingsModal(
   );
 }
 
-class SettingsModal extends StatelessWidget {
+class SettingsModal extends StatefulWidget {
   final bool inGame;
   final String? mapName;
   final String? topicName;
@@ -93,34 +92,75 @@ class SettingsModal extends StatelessWidget {
   });
 
   @override
+  State<SettingsModal> createState() => _SettingsModalState();
+}
+
+class _SettingsModalState extends State<SettingsModal> {
+  late final SettingsController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = SettingsController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final audio = AudioService.instance;
+    final inGame = widget.inGame;
+    final mapName = widget.mapName;
+    final topicName = widget.topicName;
+    final topicSpanishTitle = widget.topicSpanishTitle;
+    final monstersDefeated = widget.monstersDefeated;
+    final totalMonsters = widget.totalMonsters;
+    final coinsEarned = widget.coinsEarned;
+    final gemsEarned = widget.gemsEarned;
+    final expEarned = widget.expEarned;
+    final totalSessionReward = widget.totalSessionReward;
+    final totalSessionGems = widget.totalSessionGems;
+    final totalSessionExp = widget.totalSessionExp;
+    final onRestartPressed = widget.onRestartPressed;
+    final onLobbyPressed = widget.onLobbyPressed;
+    final audio = _controller.audio;
+
+    final screenH = MediaQuery.sizeOf(context).height;
+    final desiredH = ResponsiveUtils.height(context, inGame ? 344 : 294);
+    final modalH = desiredH.clamp(220.0, (screenH - 24).clamp(220.0, 500.0));
 
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: ResponsiveUtils.paddingSymmetric(
         context,
-        horizontal: 36,
-        vertical: 16,
+        horizontal: 24,
+        vertical: 12,
       ),
-      child: AnimatedBuilder(
-        animation: audio,
+      child: ListenableBuilder(
+        listenable: _controller,
         builder: (context, _) {
-          return AppPaintedPanel(
-            width: ResponsiveUtils.width(context, 710),
-            height: ResponsiveUtils.height(context, inGame ? 344 : 294),
-            cornerLength: ResponsiveUtils.scale(context, 16),
-            borderWidth: ResponsiveUtils.scale(context, 3),
-            padding: ResponsiveUtils.paddingAll(context, 12),
-            child: Column(
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: ResponsiveUtils.width(context, 710),
+              maxHeight: modalH,
+            ),
+            child: AppPaintedPanel(
+              cornerLength: ResponsiveUtils.scale(context, 15),
+              borderWidth: 2.5,
+              padding: ResponsiveUtils.paddingAll(context, 12),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // MODAL HEADER
                 Row(
                   children: [
-                    Image.asset(
-                      AssetPaths.settingsButton,
-                      height: ResponsiveUtils.height(context, 22),
+                    Icon(
+                      Icons.settings_rounded,
+                      color: AppColors.accentGold,
+                      size: ResponsiveUtils.scale(context, 21),
                     ),
                     SizedBox(width: ResponsiveUtils.width(context, 8)),
                     AppText(
@@ -143,10 +183,15 @@ class SettingsModal extends StatelessWidget {
                       backgroundColors: AppColors.paintedGoldBackgroundColor,
                       onPressed: () {
                         Navigator.of(context).pop();
-                        showInteractiveTutorialModal(
-                          context,
-                          markCompletedOnClose: false,
-                        );
+                        if (inGame) {
+                          TutorialController.instance.startGameplayTour(
+                            markCompletedOnClose: false,
+                          );
+                        } else {
+                          TutorialController.instance.startLobbyTour(
+                            markCompletedOnClose: false,
+                          );
+                        }
                       },
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -196,16 +241,17 @@ class SettingsModal extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // LEFT: AUDIO CONTROLS
-                      SizedBox(
-                        width: ResponsiveUtils.width(context, 326),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            children: inGame
-                                ? [
-                                    _AudioControlCard(
+                      Expanded(
+                        flex: 48,
+                        child: inGame
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: _AudioControlCard(
                                       icon: Icons.forest_rounded,
                                       title: 'Game Ambience',
-                                      subtitle: 'Forest Ambience in battle',
+                                      subtitle: 'Biome ambience in battle',
                                       enabled: audio.gameplayAmbienceEnabled,
                                       volume: audio.gameplayAmbienceVolume,
                                       onToggle: (value) {
@@ -215,10 +261,12 @@ class SettingsModal extends StatelessWidget {
                                       onVolumeChanged:
                                           audio.setGameplayAmbienceVolume,
                                     ),
-                                    SizedBox(
-                                      height: ResponsiveUtils.height(context, 8),
-                                    ),
-                                    _AudioControlCard(
+                                  ),
+                                  SizedBox(
+                                    height: ResponsiveUtils.height(context, 8),
+                                  ),
+                                  Expanded(
+                                    child: _AudioControlCard(
                                       icon: Icons.touch_app_rounded,
                                       title: 'Sound Effects (SFX)',
                                       subtitle: 'Button clicks & battle SFX',
@@ -230,8 +278,12 @@ class SettingsModal extends StatelessWidget {
                                       },
                                       onVolumeChanged: audio.setSfxVolume,
                                     ),
-                                  ]
-                                : [
+                                  ),
+                                ],
+                              )
+                            : SingleChildScrollView(
+                                child: Column(
+                                  children: [
                                     _AudioControlCard(
                                       icon: Icons.touch_app_rounded,
                                       title: 'Sound Effects (SFX)',
@@ -265,7 +317,7 @@ class SettingsModal extends StatelessWidget {
                                     _AudioControlCard(
                                       icon: Icons.forest_rounded,
                                       title: 'Game Ambience',
-                                      subtitle: 'Forest Ambience in battle',
+                                      subtitle: 'Biome ambience in battle',
                                       enabled: audio.gameplayAmbienceEnabled,
                                       volume: audio.gameplayAmbienceVolume,
                                       onToggle: (value) {
@@ -276,14 +328,15 @@ class SettingsModal extends StatelessWidget {
                                           audio.setGameplayAmbienceVolume,
                                     ),
                                   ],
-                          ),
-                        ),
+                                ),
+                              ),
                       ),
 
                       SizedBox(width: ResponsiveUtils.width(context, 10)),
 
                       // RIGHT: CURRENT BATTLE INFO (IN-GAME) OR LOBBY TRACKS (LOBBY)
                       Expanded(
+                        flex: 52,
                         child: inGame
                             ? _CurrentBattleInfoPanel(
                                 mapName: mapName ?? 'Battle Map',
@@ -304,35 +357,56 @@ class SettingsModal extends StatelessWidget {
                   ),
                 ),
 
-                // IN-GAME ASSET ACTION BUTTONS (RESTART, LOBBY)
+                // UNIFORM IN-GAME ACTION BUTTONS (RESUME, RESTART, LOBBY)
                 if (inGame) ...[
                   SizedBox(height: ResponsiveUtils.height(context, 10)),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppImageButton(
-                        key: const ValueKey('settings_restart_btn'),
-                        imagePath: AssetPaths.retryButton,
-                        height: ResponsiveUtils.height(context, 42),
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          onRestartPressed?.call();
-                        },
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: ResponsiveUtils.width(context, 460),
                       ),
-                      SizedBox(width: ResponsiveUtils.width(context, 28)),
-                      AppImageButton(
-                        key: const ValueKey('settings_lobby_btn'),
-                        imagePath: AssetPaths.lobbyButton,
-                        height: ResponsiveUtils.height(context, 42),
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          onLobbyPressed?.call();
-                        },
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _InGameModalButton(
+                              key: const ValueKey('settings_resume_btn'),
+                              icon: Icons.play_arrow_rounded,
+                              label: 'Resume',
+                              highlightGold: true,
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                          ),
+                          SizedBox(width: ResponsiveUtils.width(context, 10)),
+                          Expanded(
+                            child: _InGameModalButton(
+                              key: const ValueKey('settings_restart_btn'),
+                              icon: Icons.replay_rounded,
+                              label: 'Restart',
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                onRestartPressed?.call();
+                              },
+                            ),
+                          ),
+                          SizedBox(width: ResponsiveUtils.width(context, 10)),
+                          Expanded(
+                            child: _InGameModalButton(
+                              key: const ValueKey('settings_lobby_btn'),
+                              icon: Icons.home_rounded,
+                              label: 'Lobby',
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                onLobbyPressed?.call();
+                              },
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ],
+            ),
             ),
           );
         },
@@ -469,9 +543,11 @@ class _CurrentBattleInfoPanel extends StatelessWidget {
       shadowBlur: 3,
       shadowOffset: const Offset(0, 2),
       padding: ResponsiveUtils.paddingAll(context, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           Row(
             children: [
               Icon(
@@ -511,7 +587,7 @@ class _CurrentBattleInfoPanel extends StatelessWidget {
             value: '$monstersDefeated / $totalMonsters',
             valueColor: AppColors.accentGold,
           ),
-          const Spacer(),
+          SizedBox(height: ResponsiveUtils.height(context, 10)),
           AppPaintedPanel(
             cornerLength: ResponsiveUtils.scale(context, 8),
             borderWidth: ResponsiveUtils.scale(context, 1.5),
@@ -565,6 +641,7 @@ class _CurrentBattleInfoPanel extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -839,6 +916,69 @@ class _LobbyTrackTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _InGameModalButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool highlightGold;
+  final VoidCallback onPressed;
+
+  const _InGameModalButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.highlightGold = false,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor =
+        highlightGold ? AppColors.textOnParchment : AppColors.textPrimary;
+    return AppPaintedButton(
+      height: ResponsiveUtils.height(context, 38),
+      cornerLength: ResponsiveUtils.scale(context, 9),
+      borderWidth: ResponsiveUtils.scale(context, 2.0),
+      backgroundColors:
+          highlightGold ? AppColors.paintedGoldBackgroundColor : null,
+      borderColors: highlightGold
+          ? const [
+              AppColors.buttonGoldLight,
+              AppColors.accentGold,
+              AppColors.buttonGoldLight,
+            ]
+          : null,
+      padding: ResponsiveUtils.paddingSymmetric(
+        context,
+        horizontal: 10,
+        vertical: 4,
+      ),
+      onPressed: onPressed,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: ResponsiveUtils.scale(context, 16),
+              color: highlightGold
+                  ? AppColors.textOnParchment
+                  : AppColors.accentGold,
+            ),
+            SizedBox(width: ResponsiveUtils.width(context, 5)),
+            AppText(
+              text: label,
+              fontSize: ResponsiveUtils.fontSize(context, 11.5),
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
+          ],
+        ),
       ),
     );
   }

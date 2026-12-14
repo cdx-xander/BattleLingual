@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:battlelingual/app/app.dart';
+import 'package:battlelingual/core/components/app_image_button.dart';
+import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/features/gameplay/data/map_paths_data.dart';
@@ -15,8 +18,11 @@ class _SpyAudioBackend implements AudioBackend {
       StreamController<void>.broadcast();
 
   final List<String> sfxCalls = [];
+  final List<String> preloadedPaths = [];
   final List<({String path, double volume, bool loop})> bgmCalls = [];
   final List<double> volumeUpdates = [];
+  int pauseCalls = 0;
+  int resumeCalls = 0;
   int stopCalls = 0;
 
   @override
@@ -41,8 +47,24 @@ class _SpyAudioBackend implements AudioBackend {
   }
 
   @override
+  Future<void> preloadSfx(List<String> assetPaths) async {
+    preloadedPaths.addAll(assetPaths);
+  }
+
+  @override
   Future<void> setBgmVolume(double volume) async {
     volumeUpdates.add(volume);
+  }
+
+  @override
+  Future<void> pauseBgm() async {
+    pauseCalls++;
+  }
+
+  @override
+  Future<bool> resumeBgm() async {
+    resumeCalls++;
+    return true;
   }
 
   @override
@@ -128,7 +150,8 @@ void main() {
     expect(find.byType(SettingsModal), findsOneWidget);
     expect(find.byType(LobbyScreen), findsOneWidget);
 
-    // In Lobby, only audio settings are shown (no Restart/Library/Lobby asset buttons).
+    // In Lobby, only audio settings are shown (no Restart/Library/Lobby action buttons).
+    expect(find.byKey(const ValueKey('settings_resume_btn')), findsNothing);
     expect(find.byKey(const ValueKey('settings_restart_btn')), findsNothing);
     expect(find.byKey(const ValueKey('settings_library_btn')), findsNothing);
     expect(find.byKey(const ValueKey('settings_lobby_btn')), findsNothing);
@@ -182,8 +205,6 @@ void main() {
     await tester.runAsync(() async {
       final context = tester.element(find.byType(GameplayScreen));
       await precacheImage(const AssetImage(AssetPaths.settingsButton), context);
-      await precacheImage(const AssetImage(AssetPaths.retryButton), context);
-      await precacheImage(const AssetImage(AssetPaths.lobbyButton), context);
       await precacheImage(const AssetImage(AssetPaths.coinIcon), context);
       await precacheImage(const AssetImage(AssetPaths.gemIcon), context);
       await precacheImage(const AssetImage(AssetPaths.expIcon), context);
@@ -206,6 +227,19 @@ void main() {
     await AudioService.instance.playSelect();
     expect(spyBackend.sfxCalls.last, AssetPaths.sfxSelect);
     expect(spyBackend.stopCalls, stopCountBeforeSfx);
+
+    // Touching & dragging joystick must trigger ZERO SFX.
+    final joystick = find.byKey(const ValueKey('gameplay_joystick'));
+    expect(joystick, findsOneWidget);
+    final sfxCountBeforeJoystick = spyBackend.sfxCalls.length;
+    final joyGesture =
+        await tester.startGesture(tester.getCenter(joystick) + const Offset(28, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await joyGesture.moveBy(const Offset(10, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await joyGesture.up();
+    await tester.pump();
+    expect(spyBackend.sfxCalls.length, sfxCountBeforeJoystick);
 
     // Adjusting Game Ambience volume updates backend volume live.
     await AudioService.instance.setGameplayAmbienceVolume(0.35);
@@ -235,22 +269,143 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('0 / 5'), findsOneWidget);
-    expect(find.text('+590'), findsOneWidget);
-    expect(find.text('+40'), findsOneWidget);
-    expect(find.text('+300 EXP'), findsOneWidget);
+    expect(find.text('0 / 12'), findsOneWidget);
+    expect(find.text('+1235'), findsOneWidget);
+    expect(find.text('+73'), findsOneWidget);
+    expect(find.text('+630 EXP'), findsOneWidget);
     expect(imageByAsset(AssetPaths.coinIcon), findsOneWidget);
     expect(imageByAsset(AssetPaths.gemIcon), findsOneWidget);
     expect(imageByAsset(AssetPaths.expIcon), findsOneWidget);
 
-    // Uses image button assets for Restart and Lobby, with Library button removed.
+    // Uses uniform AppPaintedButtons for Resume, Restart, and Lobby (no AppImageButton, no Library).
+    expect(find.byKey(const ValueKey('settings_resume_btn')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings_restart_btn')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings_library_btn')), findsNothing);
     expect(find.byKey(const ValueKey('settings_lobby_btn')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SettingsModal),
+        matching: find.byType(AppImageButton),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SettingsModal),
+        matching: find.byType(AppPaintedButton),
+      ),
+      findsAtLeastNWidgets(5),
+    );
 
     // Popping everything disposes GameplayScreen and resumes Lobby music.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     expect(spyBackend.bgmCalls.last.path, AssetPaths.musicNewSunrise);
+  });
+
+  test('AudioService cycles numbered SFX sequentially and switches ambience per map type',
+      () async {
+    final spy = _SpyAudioBackend();
+    AudioService.instance.resetForTesting();
+    AudioService.instance.setBackendForTesting(spy);
+
+    await AudioService.instance.playHeroAttack();
+    await AudioService.instance.playHeroAttack();
+    await AudioService.instance.playHeroAttack();
+    expect(spy.sfxCalls, [
+      AssetPaths.sfxHeroAttackCycle[0],
+      AssetPaths.sfxHeroAttackCycle[1],
+      AssetPaths.sfxHeroAttackCycle[0],
+    ]);
+
+    spy.sfxCalls.clear();
+    await AudioService.instance.playMonsterHit();
+    await AudioService.instance.playMonsterHit();
+    await AudioService.instance.playMonsterHit();
+    await AudioService.instance.playMonsterHit();
+    expect(spy.sfxCalls, [
+      ...AssetPaths.sfxMonsterHitCycle,
+      AssetPaths.sfxMonsterHitCycle[0],
+    ]);
+
+    spy.sfxCalls.clear();
+    await AudioService.instance.playHeroStep('aldric');
+    await AudioService.instance.playHeroStep('aldric');
+    await AudioService.instance.playHeroStep('raven');
+    await AudioService.instance.playHeroStep('ryo');
+    expect(spy.sfxCalls, [
+      AssetPaths.sfxStepMetalCycle[0],
+      AssetPaths.sfxStepMetalCycle[1],
+      AssetPaths.sfxStepLeatherCycle[0],
+      AssetPaths.sfxStepClothCycle[0],
+    ]);
+
+    // Map ambience matches biome type (Forest / Magical / ObservingTheStar)
+    for (final map in [
+      battleMapConfigs.firstWhere((m) => m.id == 'grassland'),
+      battleMapConfigs.firstWhere((m) => m.id == 'sky_kingdom'),
+      battleMapConfigs.firstWhere((m) => m.id == 'desert'),
+    ]) {
+      await AudioService.instance.startGameplayAmbience(
+        mapAmbiencePath: map.ambienceAssetPath,
+      );
+    }
+    expect(spy.bgmCalls.map((c) => c.path).toList(), [
+      AssetPaths.ambienceForest,
+      AssetPaths.ambienceMagical,
+      AssetPaths.ambienceObserving,
+    ]);
+  });
+
+  testWidgets(
+      'AudioService preloads SFX and stops/pauses music when app enters Recent Apps or background',
+      (WidgetTester tester) async {
+    final spy = _SpyAudioBackend();
+    AudioService.instance.resetForTesting();
+    AudioService.instance.setBackendForTesting(spy);
+
+    await AudioService.instance.preloadGameplaySfx(heroId: 'aldric');
+    expect(spy.preloadedPaths, containsAll(AssetPaths.sfxStepMetalCycle));
+    expect(spy.preloadedPaths, containsAll(AssetPaths.sfxHeroAttackCycle));
+    expect(spy.preloadedPaths, contains(AssetPaths.sfxClick));
+
+    await tester.pumpWidget(
+      const BattleLingualApp(home: SizedBox.shrink()),
+    );
+    await tester.pump();
+
+    await AudioService.instance.startGameplayAmbience(
+      mapAmbiencePath: AssetPaths.ambienceForest,
+    );
+    expect(spy.bgmCalls.length, 1);
+
+    // Recent apps switcher (`inactive`) & background (`paused`) pause music immediately
+    // and prevent new background music/SFX from starting while off-screen.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(spy.pauseCalls, 1);
+
+    final bgmCountInBg = spy.bgmCalls.length;
+    await AudioService.instance.startLobbyMusic();
+    await AudioService.instance.playClick();
+    expect(spy.bgmCalls.length, bgmCountInBg);
+    expect(spy.sfxCalls, isEmpty);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(spy.pauseCalls, 2);
+
+    // Re-opening the game (`resumed`) restores playback cleanly.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(spy.resumeCalls, 1);
+
+    // Detach stops BGM cleanly.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    await tester.pump();
+    expect(spy.stopCalls, greaterThanOrEqualTo(1));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

@@ -12,6 +12,8 @@ class LibraryHeader extends StatelessWidget {
   final int totalCount;
   final bool isSlowSpeech;
   final VoidCallback onToggleSpeechSpeed;
+  final Key? backButtonKey;
+  final VoidCallback? onBackPressed;
 
   const LibraryHeader({
     super.key,
@@ -19,6 +21,8 @@ class LibraryHeader extends StatelessWidget {
     required this.totalCount,
     required this.isSlowSpeech,
     required this.onToggleSpeechSpeed,
+    this.backButtonKey,
+    this.onBackPressed,
   });
 
   @override
@@ -27,7 +31,7 @@ class LibraryHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Back button
-        const AppBackButton(),
+        AppBackButton(key: backButtonKey, onPressed: onBackPressed),
 
         SizedBox(width: ResponsiveUtils.width(context, 14)),
 

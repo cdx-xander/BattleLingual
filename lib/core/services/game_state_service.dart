@@ -6,9 +6,11 @@ import 'package:battlelingual/core/database/app_database.dart';
 import 'package:battlelingual/core/models/player_data_models.dart';
 import 'package:battlelingual/core/services/cloud_sync_service.dart';
 import 'package:battlelingual/features/achievements/models/achievement_item.dart';
+import 'package:battlelingual/features/gameplay/models/topic_run_progress.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
+import 'package:battlelingual/features/tutorial/controller/tutorial_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
@@ -83,8 +85,10 @@ class GameStateService extends ChangeNotifier {
   List<ActivityLogRecord> _activityLogs = [];
   List<VocabularyTopicRecord> _vocabTopics = [];
   List<VocabularyWordRecord> _vocabWords = [];
+  TopicRunProgress? _savedTopicRun;
 
   Future<void> _syncQueue = Future<void>.value();
+  Future<void> _dbQueue = Future<void>.value();
   StreamSubscription<bool>? _connectivitySub;
   StreamSubscription<Map<String, dynamic>?>? _cloudWatchSub;
   StreamSubscription<List<Map<String, dynamic>>>? _topicsWatchSub;
@@ -204,12 +208,80 @@ class GameStateService extends ChangeNotifier {
 
   List<VocabularyTopicRecord> get vocabTopics => List.unmodifiable(_vocabTopics);
 
+  TopicRunProgress? get savedTopicRun => _savedTopicRun;
+
+  bool hasSavedRunForTopic(LibraryCategory category) {
+    final run = _savedTopicRun;
+    return run != null && run.topicId == category.name && run.hasProgress;
+  }
+
+  Future<void> saveTopicRunProgress(TopicRunProgress progress) async {
+    _savedTopicRun = progress;
+    if (_initialized) {
+      try {
+        await _db.setSessionValue(
+          'active_topic_run',
+          jsonEncode(progress.toJson()),
+        );
+      } catch (_) {
+        // Ignore storage write errors in isolated test environments.
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> clearTopicRunProgress() async {
+    _savedTopicRun = null;
+    if (_initialized) {
+      try {
+        await _db.setSessionValue('active_topic_run', null);
+      } catch (_) {
+        // Ignore storage write errors in isolated test environments.
+      }
+    }
+    notifyListeners();
+  }
+
   /// Returns downloaded lessons stored on this phone (with starter offline words fallback).
   List<LibraryWordItem> get libraryWords {
     if (_vocabWords.isEmpty) {
       return List<LibraryWordItem>.from(defaultSpanishLibraryWords);
     }
     return _vocabWords.map(_toLibraryWordItem).toList();
+  }
+
+  /// Number of approved words currently ready for a given topic.
+  int wordCountForCategory(LibraryCategory category) =>
+      wordsForCategory(category).length;
+
+  /// Returns total, mastered, and due-for-review word counts for a topic.
+  ({int total, int mastered, int due}) topicMasterySummary(
+    LibraryCategory category,
+  ) {
+    final matchingRecords = _vocabWords
+        .where((w) => w.topicId == category.name && w.status == 'approved')
+        .toList();
+    if (matchingRecords.isEmpty) {
+      final fallback = defaultSpanishLibraryWords
+          .where((w) => w.category == category)
+          .toList();
+      final mastered = fallback.where((w) => w.isMastered).length;
+      return (total: fallback.length, mastered: mastered, due: 0);
+    }
+    final mastered = matchingRecords
+        .where((w) => w.wrongCount == 0 && w.reviewStage > 0)
+        .length;
+    final due = matchingRecords.where((w) => w.isDueForReview).length;
+    return (total: matchingRecords.length, mastered: mastered, due: due);
+  }
+
+  /// Persists the player's Library mastery toggle in SQLite.
+  Future<void> setWordMastered(String wordId, bool isMastered) async {
+    try {
+      await _db.setWordMastered(wordId: wordId, isMastered: isMastered);
+      await _reloadVocab();
+      notifyListeners();
+    } catch (_) {}
   }
 
   /// Returns words for a given topic, prioritizing missed words due for review.
@@ -263,6 +335,19 @@ class GameStateService extends ChangeNotifier {
     return completer.future;
   }
 
+  Future<T> _withDbLock<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _dbQueue = _dbQueue.then((_) async {
+      try {
+        final result = await action();
+        if (!completer.isCompleted) completer.complete(result);
+      } catch (e, st) {
+        if (!completer.isCompleted) completer.completeError(e, st);
+      }
+    });
+    return completer.future;
+  }
+
   Future<void> resetForTesting() async {
     _stopCloudWatchers();
     await _connectivitySub?.cancel();
@@ -281,7 +366,10 @@ class GameStateService extends ChangeNotifier {
     _activityLogs = [];
     _vocabTopics = [];
     _vocabWords = [];
+    _savedTopicRun = null;
     _syncQueue = Future<void>.value();
+    _dbQueue = Future<void>.value();
+    TutorialController.instance.resetForTesting();
     notifyListeners();
   }
 
@@ -355,6 +443,9 @@ class GameStateService extends ChangeNotifier {
     _achievementRecords = await _db.getAchievements(uid);
     _battleReports = await _db.getBattleReports(uid, limit: 100);
     _activityLogs = await _db.getActivityLogs(uid, limit: 120);
+    _savedTopicRun = TopicRunProgress.tryDecode(
+      await _db.getSessionValue('active_topic_run'),
+    );
   }
 
   Future<void> _reloadVocab() async {
@@ -382,7 +473,9 @@ class GameStateService extends ChangeNotifier {
     for (final raw in rawTopics) {
       final topicId = (raw['id'] as String?) ?? '';
       if (topicId.isEmpty) continue;
-      final cloudVersion = (raw['version'] as int?) ?? 1;
+      final rawVersion = raw['version'];
+      final cloudVersion =
+          rawVersion is num ? rawVersion.toInt() : 1;
       final localVersion = localTopics[topicId]?.version ?? 0;
       final rawWords = (raw['words'] as List?) ?? const [];
 
@@ -486,6 +579,9 @@ class GameStateService extends ChangeNotifier {
         _activeConflictDeviceName =
             (doc['activeDeviceName'] as String?) ?? 'Another device';
         _heartbeatTimer?.cancel();
+        _heartbeatTimer = null;
+        unawaited(_cloudWatchSub?.cancel());
+        _cloudWatchSub = null;
         _db.insertActivityLog(
           ActivityLogRecord(
             uid: profile.uid,
@@ -775,51 +871,58 @@ class GameStateService extends ChangeNotifier {
     final validationError = AppDatabase.validateUsername(rawPlayerName);
     if (validationError != null) return validationError;
 
-    var profile = _profile;
-    if (profile == null) {
-      // Graceful fallback for standalone unit/widget usage without SignIn.
-      _deviceId ??= await _db.getOrCreateDeviceId();
-      profile = await _db.ensureAccountInitialized(
-        uid: 'local_player',
-        email: '',
-        displayName: rawPlayerName.trim(),
-        termsAccepted: true,
+    final claimedNow = await _withDbLock<bool>(() async {
+      var profile = _profile;
+      if (profile != null) {
+        profile = await _db.getProfile(profile.uid) ?? profile;
+      } else {
+        // Graceful fallback for standalone unit/widget usage without SignIn.
+        _deviceId ??= await _db.getOrCreateDeviceId();
+        profile = await _db.ensureAccountInitialized(
+          uid: 'local_player',
+          email: '',
+          displayName: rawPlayerName.trim(),
+          termsAccepted: true,
+        );
+        await _db.setActiveUid(profile.uid);
+      }
+
+      if (profile.onboardingClaimed) {
+        return false;
+      }
+
+      final cleanName = rawPlayerName.trim();
+      final now = DateTime.now().toUtc();
+      final updated = profile.copyWith(
+        username: cleanName,
+        coins: profile.coins + 500,
+        gems: profile.gems + 100,
+        onboardingClaimed: true,
+        equippedHeroId: 'aldric',
+        pendingCoinsDelta: profile.pendingCoinsDelta + 500,
+        pendingGemsDelta: profile.pendingGemsDelta + 100,
+        updatedAt: now,
       );
-      await _db.setActiveUid(profile.uid);
-    }
 
-    if (profile.onboardingClaimed) {
-      return null;
-    }
+      await _db.saveProfile(updated);
+      await _db.insertActivityLog(
+        ActivityLogRecord(
+          uid: updated.uid,
+          eventType: 'reward',
+          title: 'Starter Gift Claimed',
+          details:
+              '$cleanName joined BattleLingual and claimed 500 Coins, 100 Gems, and Hero Aldric.',
+          deviceId: _deviceId,
+          status: 'success',
+          createdAt: now,
+        ),
+      );
 
-    final cleanName = rawPlayerName.trim();
-    final now = DateTime.now().toUtc();
-    final updated = profile.copyWith(
-      username: cleanName,
-      coins: profile.coins + 500,
-      gems: profile.gems + 100,
-      onboardingClaimed: true,
-      equippedHeroId: 'aldric',
-      pendingCoinsDelta: profile.pendingCoinsDelta + 500,
-      pendingGemsDelta: profile.pendingGemsDelta + 100,
-      updatedAt: now,
-    );
+      await _reloadUid(updated.uid);
+      return true;
+    });
 
-    await _db.saveProfile(updated);
-    await _db.insertActivityLog(
-      ActivityLogRecord(
-        uid: updated.uid,
-        eventType: 'reward',
-        title: 'Starter Gift Claimed',
-        details:
-            '$cleanName joined BattleLingual and claimed 500 Coins, 100 Gems, and Hero Aldric.',
-        deviceId: _deviceId,
-        status: 'success',
-        createdAt: now,
-      ),
-    );
-
-    await _reloadUid(updated.uid);
+    if (!claimedNow) return null;
     notifyListeners();
     unawaited(_autoSyncIfEligible());
     return null;
@@ -889,84 +992,89 @@ class GameStateService extends ChangeNotifier {
     return null;
   }
 
-  /// Unlocks a hero in the Shop using earned coins and updates roster achievements.
+  /// Unlocks a hero in the Shop using earned Gems and updates roster achievements.
   Future<ActionResult> unlockHero(String heroId) async {
-    final profile = _profile;
-    if (profile == null) {
-      return const ActionResult(
-        success: false,
-        message: 'Please sign in to unlock heroes.',
-      );
-    }
-
-    HeroShopItem? item;
-    for (final h in defaultHeroShopItems) {
-      if (h.id == heroId) {
-        item = h;
-        break;
+    final res = await _withDbLock<ActionResult>(() async {
+      final profile = _profile;
+      if (profile == null) {
+        return const ActionResult(
+          success: false,
+          message: 'Please sign in to unlock heroes.',
+        );
       }
-    }
-    if (item == null) {
-      return const ActionResult(success: false, message: 'Hero not found.');
-    }
 
-    if (isHeroUnlocked(heroId)) {
-      return ActionResult(
-        success: false,
-        message: '${item.name} is already unlocked.',
-      );
-    }
+      HeroShopItem? item;
+      for (final h in defaultHeroShopItems) {
+        if (h.id == heroId) {
+          item = h;
+          break;
+        }
+      }
+      if (item == null) {
+        return const ActionResult(success: false, message: 'Hero not found.');
+      }
 
-    if (profile.gems < item.price) {
-      return ActionResult(
-        success: false,
-        message:
-            'Not enough gems to unlock ${item.name} (Need ${item.price} gems).',
-      );
-    }
+      if (isHeroUnlocked(heroId)) {
+        return ActionResult(
+          success: false,
+          message: '${item.name} is already unlocked.',
+        );
+      }
 
-    final now = DateTime.now().toUtc();
-    final updatedProfile = profile.copyWith(
-      gems: profile.gems - item.price,
-      pendingGemsDelta: profile.pendingGemsDelta - item.price,
-      equippedHeroId: heroId,
-      updatedAt: now,
-    );
-    await _db.saveProfile(updatedProfile);
-    await _db.saveHero(
-      HeroProgressRecord(
-        uid: profile.uid,
-        heroId: heroId,
-        isUnlocked: true,
-        level: 1,
+      if (profile.gems < item.price) {
+        return ActionResult(
+          success: false,
+          message:
+              'Not enough gems to unlock ${item.name} (Need ${item.price} gems).',
+        );
+      }
+
+      final now = DateTime.now().toUtc();
+      final updatedProfile = profile.copyWith(
+        gems: profile.gems - item.price,
+        pendingGemsDelta: profile.pendingGemsDelta - item.price,
+        equippedHeroId: heroId,
         updatedAt: now,
-      ),
-    );
+      );
+      await _db.saveProfile(updatedProfile);
+      await _db.saveHero(
+        HeroProgressRecord(
+          uid: profile.uid,
+          heroId: heroId,
+          isUnlocked: true,
+          level: 1,
+          updatedAt: now,
+        ),
+      );
 
-    final reloadedHeroes = await _db.getHeroes(profile.uid);
-    final unlockedCount = reloadedHeroes.where((h) => h.isUnlocked).length;
-    await _setAchievementProgress(profile.uid, 'hero_recruiter', unlockedCount);
-    await _setAchievementProgress(profile.uid, 'legend_roster', unlockedCount);
+      final reloadedHeroes = await _db.getHeroes(profile.uid);
+      final unlockedCount = reloadedHeroes.where((h) => h.isUnlocked).length;
+      await _setAchievementProgress(profile.uid, 'hero_recruiter', unlockedCount);
+      await _setAchievementProgress(profile.uid, 'legend_roster', unlockedCount);
 
-    await _db.insertActivityLog(
-      ActivityLogRecord(
-        uid: profile.uid,
-        eventType: 'shop',
-        title: 'Hero Unlocked: ${item.name}',
-        details: 'Purchased ${item.name} for ${item.price} gems.',
-        deviceId: _deviceId,
-        status: 'success',
-        createdAt: now,
-      ),
-    );
+      await _db.insertActivityLog(
+        ActivityLogRecord(
+          uid: profile.uid,
+          eventType: 'shop',
+          title: 'Hero Unlocked: ${item.name}',
+          details: 'Purchased ${item.name} for ${item.price} gems.',
+          deviceId: _deviceId,
+          status: 'success',
+          createdAt: now,
+        ),
+      );
 
-    await _reloadUid(profile.uid);
-    notifyListeners();
-    unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
-    return ActionResult(
-      success: true,
-      message: '${item.name} joined your roster!',
-    );
+      await _reloadUid(profile.uid);
+      return ActionResult(
+        success: true,
+        message: '${item.name} joined your roster!',
+      );
+    });
+    if (res.success) {
+      notifyListeners();
+      unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
+    }
+    return res;
   }
 
   Future<bool> equipHero(String heroId) async {
@@ -987,157 +1095,167 @@ class GameStateService extends ChangeNotifier {
   }
 
   Future<ActionResult> upgradeHero(String heroId) async {
-    final profile = _profile;
-    if (profile == null) {
-      return const ActionResult(
-        success: false,
-        message: 'Please sign in to upgrade heroes.',
-      );
-    }
-    if (!isHeroUnlocked(heroId)) {
-      return const ActionResult(
-        success: false,
-        message: 'Unlock this hero in the Shop before upgrading.',
-      );
-    }
+    final res = await _withDbLock<ActionResult>(() async {
+      final profile = _profile;
+      if (profile == null) {
+        return const ActionResult(
+          success: false,
+          message: 'Please sign in to upgrade heroes.',
+        );
+      }
+      if (!isHeroUnlocked(heroId)) {
+        return const ActionResult(
+          success: false,
+          message: 'Unlock this hero in the Shop before upgrading.',
+        );
+      }
 
-    final currentHero = lobbyHeroes.firstWhere(
-      (h) => h.id == heroId,
-      orElse: () => lobbyHeroes.first,
-    );
-    if (currentHero.isMaxLevel) {
+      final currentHero = lobbyHeroes.firstWhere(
+        (h) => h.id == heroId,
+        orElse: () => lobbyHeroes.first,
+      );
+      if (currentHero.isMaxLevel) {
+        return ActionResult(
+          success: false,
+          message: '${currentHero.name} is already at max level!',
+        );
+      }
+
+      final cost = currentHero.upgradeCost;
+      if (profile.coins < cost) {
+        return ActionResult(
+          success: false,
+          message: 'Not enough coins to upgrade ${currentHero.name}.',
+        );
+      }
+
+      final now = DateTime.now().toUtc();
+      final newLevel = currentHero.level + 1;
+      await _db.saveProfile(
+        profile.copyWith(
+          coins: profile.coins - cost,
+          pendingCoinsDelta: profile.pendingCoinsDelta - cost,
+          updatedAt: now,
+        ),
+      );
+      await _db.saveHero(
+        HeroProgressRecord(
+          uid: profile.uid,
+          heroId: heroId,
+          isUnlocked: true,
+          level: newLevel,
+          updatedAt: now,
+        ),
+      );
+      await _db.insertActivityLog(
+        ActivityLogRecord(
+          uid: profile.uid,
+          eventType: 'upgrade',
+          title: 'Hero Upgraded: ${currentHero.name}',
+          details: 'Upgraded to Lv. $newLevel for $cost coins.',
+          deviceId: _deviceId,
+          status: 'success',
+          createdAt: now,
+        ),
+      );
+
+      await _reloadUid(profile.uid);
       return ActionResult(
-        success: false,
-        message: '${currentHero.name} is already at max level!',
+        success: true,
+        message: '${currentHero.name} upgraded to Lv. $newLevel!',
       );
+    });
+    if (res.success) {
+      notifyListeners();
+      unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
     }
-
-    final cost = currentHero.upgradeCost;
-    if (profile.coins < cost) {
-      return ActionResult(
-        success: false,
-        message: 'Not enough coins to upgrade ${currentHero.name}.',
-      );
-    }
-
-    final now = DateTime.now().toUtc();
-    final newLevel = currentHero.level + 1;
-    await _db.saveProfile(
-      profile.copyWith(
-        coins: profile.coins - cost,
-        pendingCoinsDelta: profile.pendingCoinsDelta - cost,
-        updatedAt: now,
-      ),
-    );
-    await _db.saveHero(
-      HeroProgressRecord(
-        uid: profile.uid,
-        heroId: heroId,
-        isUnlocked: true,
-        level: newLevel,
-        updatedAt: now,
-      ),
-    );
-    await _db.insertActivityLog(
-      ActivityLogRecord(
-        uid: profile.uid,
-        eventType: 'upgrade',
-        title: 'Hero Upgraded: ${currentHero.name}',
-        details: 'Upgraded to Lv. $newLevel for $cost coins.',
-        deviceId: _deviceId,
-        status: 'success',
-        createdAt: now,
-      ),
-    );
-
-    await _reloadUid(profile.uid);
-    notifyListeners();
-    unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
-    return ActionResult(
-      success: true,
-      message: '${currentHero.name} upgraded to Lv. $newLevel!',
-    );
+    return res;
   }
 
   Future<ActionResult> claimAchievement(String achievementId) async {
-    final profile = _profile;
-    if (profile == null) {
-      return const ActionResult(
-        success: false,
-        message: 'Please sign in to claim achievements.',
-      );
-    }
-
-    AchievementItem? item;
-    for (final a in achievements) {
-      if (a.id == achievementId) {
-        item = a;
-        break;
+    final res = await _withDbLock<ActionResult>(() async {
+      final profile = _profile;
+      if (profile == null) {
+        return const ActionResult(
+          success: false,
+          message: 'Please sign in to claim achievements.',
+        );
       }
-    }
-    if (item == null) {
-      return const ActionResult(
-        success: false,
-        message: 'Achievement not found.',
-      );
-    }
-    if (item.isClaimed) {
-      return ActionResult(
-        success: false,
-        message: '${item.title} has already been claimed.',
-      );
-    }
-    if (!item.isCompleted) {
-      return const ActionResult(
-        success: false,
-        message: 'Complete this achievement before claiming its reward.',
-      );
-    }
 
-    final now = DateTime.now().toUtc();
-    final isCoins = item.rewardType == AchievementRewardType.coins;
-    final updatedProfile = profile.copyWith(
-      coins: isCoins ? profile.coins + item.rewardAmount : profile.coins,
-      gems: !isCoins ? profile.gems + item.rewardAmount : profile.gems,
-      pendingCoinsDelta: isCoins
-          ? profile.pendingCoinsDelta + item.rewardAmount
-          : profile.pendingCoinsDelta,
-      pendingGemsDelta: !isCoins
-          ? profile.pendingGemsDelta + item.rewardAmount
-          : profile.pendingGemsDelta,
-      updatedAt: now,
-    );
-    await _db.saveProfile(updatedProfile);
-    await _db.saveAchievement(
-      AchievementProgressRecord(
-        uid: profile.uid,
-        achievementId: achievementId,
-        currentProgress: item.currentProgress,
-        isClaimed: true,
+      AchievementItem? item;
+      for (final a in achievements) {
+        if (a.id == achievementId) {
+          item = a;
+          break;
+        }
+      }
+      if (item == null) {
+        return const ActionResult(
+          success: false,
+          message: 'Achievement not found.',
+        );
+      }
+      if (item.isClaimed) {
+        return ActionResult(
+          success: false,
+          message: '${item.title} has already been claimed.',
+        );
+      }
+      if (!item.isCompleted) {
+        return const ActionResult(
+          success: false,
+          message: 'Complete this achievement before claiming its reward.',
+        );
+      }
+
+      final now = DateTime.now().toUtc();
+      final isCoins = item.rewardType == AchievementRewardType.coins;
+      final updatedProfile = profile.copyWith(
+        coins: isCoins ? profile.coins + item.rewardAmount : profile.coins,
+        gems: !isCoins ? profile.gems + item.rewardAmount : profile.gems,
+        pendingCoinsDelta: isCoins
+            ? profile.pendingCoinsDelta + item.rewardAmount
+            : profile.pendingCoinsDelta,
+        pendingGemsDelta: !isCoins
+            ? profile.pendingGemsDelta + item.rewardAmount
+            : profile.pendingGemsDelta,
         updatedAt: now,
-      ),
-    );
-    await _db.insertActivityLog(
-      ActivityLogRecord(
-        uid: profile.uid,
-        eventType: 'achievement',
-        title: 'Achievement Claimed: ${item.title}',
-        details:
-            'Claimed +${item.rewardAmount} ${isCoins ? "Coins" : "Gems"}.',
-        deviceId: _deviceId,
-        status: 'success',
-        createdAt: now,
-      ),
-    );
+      );
+      await _db.saveProfile(updatedProfile);
+      await _db.saveAchievement(
+        AchievementProgressRecord(
+          uid: profile.uid,
+          achievementId: achievementId,
+          currentProgress: item.currentProgress,
+          isClaimed: true,
+          updatedAt: now,
+        ),
+      );
+      await _db.insertActivityLog(
+        ActivityLogRecord(
+          uid: profile.uid,
+          eventType: 'achievement',
+          title: 'Achievement Claimed: ${item.title}',
+          details:
+              'Claimed +${item.rewardAmount} ${isCoins ? "Coins" : "Gems"}.',
+          deviceId: _deviceId,
+          status: 'success',
+          createdAt: now,
+        ),
+      );
 
-    await _reloadUid(profile.uid);
-    notifyListeners();
-    unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
-    return ActionResult(
-      success: true,
-      message:
-          'Claimed +${item.rewardAmount} ${isCoins ? "Coins" : "Gems"} for ${item.title}!',
-    );
+      await _reloadUid(profile.uid);
+      return ActionResult(
+        success: true,
+        message:
+            'Claimed +${item.rewardAmount} ${isCoins ? "Coins" : "Gems"} for ${item.title}!',
+      );
+    });
+    if (res.success) {
+      notifyListeners();
+      unawaited(_autoSyncIfEligible(forceOnlineCheck: true));
+    }
+    return res;
   }
 
   /// Claims all currently completed, unclaimed achievements in one atomic update.
@@ -1212,15 +1330,21 @@ class GameStateService extends ChangeNotifier {
   }
 
   Future<void> markTutorialCompleted() async {
-    final profile = _profile;
-    if (profile == null || profile.tutorialCompleted) return;
-    await _db.saveProfile(
-      profile.copyWith(
-        tutorialCompleted: true,
-        updatedAt: DateTime.now().toUtc(),
-      ),
-    );
-    await _reloadUid(profile.uid);
+    final uid = _profile?.uid;
+    if (uid == null) return;
+    final updated = await _withDbLock<bool>(() async {
+      final fresh = await _db.getProfile(uid);
+      if (fresh == null || fresh.tutorialCompleted) return false;
+      await _db.saveProfile(
+        fresh.copyWith(
+          tutorialCompleted: true,
+          updatedAt: DateTime.now().toUtc(),
+        ),
+      );
+      await _reloadUid(uid);
+      return true;
+    });
+    if (!updated) return;
     notifyListeners();
     unawaited(_autoSyncIfEligible());
   }
@@ -1430,6 +1554,15 @@ class GameStateService extends ChangeNotifier {
         return;
       }
     }
+    await _db.saveAchievement(
+      AchievementProgressRecord(
+        uid: uid,
+        achievementId: achievementId,
+        currentProgress: delta,
+        isClaimed: false,
+        updatedAt: now,
+      ),
+    );
   }
 
   Future<void> _resetUnclaimedAchievementProgress(
@@ -1439,7 +1572,10 @@ class GameStateService extends ChangeNotifier {
     final existing = await _db.getAchievements(uid);
     final now = DateTime.now().toUtc();
     for (final record in existing) {
-      if (record.achievementId == achievementId && !record.isClaimed) {
+      // Only reset an in-progress streak; keep completed achievements claimable.
+      if (record.achievementId == achievementId &&
+          !record.isClaimed &&
+          record.currentProgress < 10) {
         await _db.saveAchievement(
           record.copyWith(currentProgress: 0, updatedAt: now),
         );
@@ -1664,7 +1800,9 @@ class GameStateService extends ChangeNotifier {
         }
 
         _sessionToken ??= _uuid.v4();
-        final localSnapshot = await _db.exportSnapshot(profile.uid);
+        final localSnapshot = await _withDbLock(
+          () => _db.exportSnapshot(profile.uid),
+        );
         if (localSnapshot == null) {
           return const SyncResult(
             success: false,
@@ -1715,93 +1853,126 @@ class GameStateService extends ChangeNotifier {
           merge: true,
         );
 
-        final latestLocal = await _db.getProfile(profile.uid);
-        final mutatedDuringUpload = latestLocal != null &&
-            latestLocal.updatedAt.isAfter(localSnapshot.profile.updatedAt);
-        if (mutatedDuringUpload) {
-          await _db.saveProfile(
-            latestLocal.copyWith(
-              lastBackupAt: now,
-              activeDeviceId: myDeviceId,
-              activeSessionToken: _sessionToken,
-            ),
-          );
-        } else if (latestLocal != null) {
-          // Never overwrite player_heroes / player_achievements / battle_reports
-          // from an in-flight snapshot: only apply merged profile currency & sync metadata,
-          // plus strictly forward cloud merges for heroes/achievements.
-          await _db.saveProfile(
-            latestLocal.copyWith(
-              username: finalizedProfile.username,
-              coins: finalizedProfile.coins,
-              gems: finalizedProfile.gems,
-              exp: finalizedProfile.exp,
-              level: finalizedProfile.level,
-              battlesWon: finalizedProfile.battlesWon > latestLocal.battlesWon
-                  ? finalizedProfile.battlesWon
-                  : latestLocal.battlesWon,
-              totalMonstersDefeated: finalizedProfile.totalMonstersDefeated >
-                      latestLocal.totalMonstersDefeated
-                  ? finalizedProfile.totalMonstersDefeated
-                  : latestLocal.totalMonstersDefeated,
-              totalCorrectWords: finalizedProfile.totalCorrectWords >
-                      latestLocal.totalCorrectWords
-                  ? finalizedProfile.totalCorrectWords
-                  : latestLocal.totalCorrectWords,
-              bestStreak: finalizedProfile.bestStreak > latestLocal.bestStreak
-                  ? finalizedProfile.bestStreak
-                  : latestLocal.bestStreak,
-              onboardingClaimed:
-                  finalizedProfile.onboardingClaimed || latestLocal.onboardingClaimed,
-              tutorialCompleted:
-                  finalizedProfile.tutorialCompleted || latestLocal.tutorialCompleted,
-              pendingCoinsDelta: 0,
-              pendingGemsDelta: 0,
-              pendingExpDelta: 0,
-              lastBackupAt: now,
-              activeDeviceId: myDeviceId,
-              activeSessionToken: _sessionToken,
-              updatedAt: now,
-            ),
-          );
+        await _withDbLock(() async {
+          final latestLocal = await _db.getProfile(profile.uid);
+          final mutatedDuringUpload = latestLocal != null &&
+              (latestLocal.updatedAt != localSnapshot.profile.updatedAt ||
+                  latestLocal.coins != localSnapshot.profile.coins ||
+                  latestLocal.gems != localSnapshot.profile.gems ||
+                  latestLocal.exp != localSnapshot.profile.exp ||
+                  latestLocal.level != localSnapshot.profile.level ||
+                  latestLocal.pendingCoinsDelta !=
+                      localSnapshot.profile.pendingCoinsDelta ||
+                  latestLocal.pendingGemsDelta !=
+                      localSnapshot.profile.pendingGemsDelta);
+          if (mutatedDuringUpload) {
+            await _db.saveProfile(
+              latestLocal.copyWith(
+                pendingCoinsDelta: latestLocal.pendingCoinsDelta -
+                    localSnapshot.profile.pendingCoinsDelta,
+                pendingGemsDelta: latestLocal.pendingGemsDelta -
+                    localSnapshot.profile.pendingGemsDelta,
+                pendingExpDelta: latestLocal.pendingExpDelta -
+                    localSnapshot.profile.pendingExpDelta,
+                lastBackupAt: now,
+                activeDeviceId: myDeviceId,
+                activeSessionToken: _sessionToken,
+              ),
+            );
+          } else if (latestLocal != null) {
+            await _db.saveProfile(
+              latestLocal.copyWith(
+                username: finalizedProfile.username,
+                coins: finalizedProfile.coins,
+                gems: finalizedProfile.gems,
+                exp: finalizedProfile.exp,
+                level: finalizedProfile.level,
+                battlesWon: finalizedProfile.battlesWon > latestLocal.battlesWon
+                    ? finalizedProfile.battlesWon
+                    : latestLocal.battlesWon,
+                totalMonstersDefeated: finalizedProfile.totalMonstersDefeated >
+                        latestLocal.totalMonstersDefeated
+                    ? finalizedProfile.totalMonstersDefeated
+                    : latestLocal.totalMonstersDefeated,
+                totalCorrectWords: finalizedProfile.totalCorrectWords >
+                        latestLocal.totalCorrectWords
+                    ? finalizedProfile.totalCorrectWords
+                    : latestLocal.totalCorrectWords,
+                bestStreak: finalizedProfile.bestStreak > latestLocal.bestStreak
+                    ? finalizedProfile.bestStreak
+                    : latestLocal.bestStreak,
+                onboardingClaimed: finalizedProfile.onboardingClaimed ||
+                    latestLocal.onboardingClaimed,
+                tutorialCompleted: finalizedProfile.tutorialCompleted ||
+                    latestLocal.tutorialCompleted,
+                pendingCoinsDelta: 0,
+                pendingGemsDelta: 0,
+                pendingExpDelta: 0,
+                lastBackupAt: now,
+                activeDeviceId: myDeviceId,
+                activeSessionToken: _sessionToken,
+                updatedAt: now,
+              ),
+            );
 
-          final latestAchMap = {
-            for (final a in await _db.getAchievements(profile.uid))
-              a.achievementId: a,
-          };
-          for (final mergedAch in finalizedSnapshot.achievements) {
-            final current = latestAchMap[mergedAch.achievementId];
-            if (current == null ||
-                mergedAch.currentProgress > current.currentProgress ||
-                (mergedAch.isClaimed && !current.isClaimed)) {
-              await _db.saveAchievement(
-                mergedAch.copyWith(
-                  currentProgress: current != null &&
-                          current.currentProgress > mergedAch.currentProgress
-                      ? current.currentProgress
-                      : mergedAch.currentProgress,
-                  isClaimed:
-                      mergedAch.isClaimed || (current?.isClaimed ?? false),
-                ),
-              );
+            final latestHeroMap = {
+              for (final h in await _db.getHeroes(profile.uid)) h.heroId: h,
+            };
+            for (final mergedHero in finalizedSnapshot.heroes) {
+              final current = latestHeroMap[mergedHero.heroId];
+              if (current == null ||
+                  (mergedHero.isUnlocked && !current.isUnlocked) ||
+                  mergedHero.level > current.level) {
+                await _db.saveHero(
+                  mergedHero.copyWith(
+                    isUnlocked:
+                        mergedHero.isUnlocked || (current?.isUnlocked ?? false),
+                    level: current != null && current.level > mergedHero.level
+                        ? current.level
+                        : mergedHero.level,
+                  ),
+                );
+              }
+            }
+
+            final latestAchMap = {
+              for (final a in await _db.getAchievements(profile.uid))
+                a.achievementId: a,
+            };
+            for (final mergedAch in finalizedSnapshot.achievements) {
+              final current = latestAchMap[mergedAch.achievementId];
+              if (current == null ||
+                  mergedAch.currentProgress > current.currentProgress ||
+                  (mergedAch.isClaimed && !current.isClaimed)) {
+                await _db.saveAchievement(
+                  mergedAch.copyWith(
+                    currentProgress: current != null &&
+                            current.currentProgress > mergedAch.currentProgress
+                        ? current.currentProgress
+                        : mergedAch.currentProgress,
+                    isClaimed:
+                        mergedAch.isClaimed || (current?.isClaimed ?? false),
+                  ),
+                );
+              }
             }
           }
-        }
 
-        await _db.insertActivityLog(
-          ActivityLogRecord(
-            uid: profile.uid,
-            eventType: 'backup',
-            title: isAuto ? 'Auto-Backup Completed' : 'Cloud Backup Completed',
-            details:
-                'Backed up ${finalizedProfile.coins} coins, ${finalizedProfile.gems} gems, ${finalizedSnapshot.battleReports.length} reports.',
-            deviceId: myDeviceId,
-            status: 'success',
-            createdAt: now,
-          ),
-        );
+          await _db.insertActivityLog(
+            ActivityLogRecord(
+              uid: profile.uid,
+              eventType: 'backup',
+              title: isAuto ? 'Auto-Backup Completed' : 'Cloud Backup Completed',
+              details:
+                  'Backed up ${finalizedProfile.coins} coins, ${finalizedProfile.gems} gems, ${finalizedSnapshot.battleReports.length} reports.',
+              deviceId: myDeviceId,
+              status: 'success',
+              createdAt: now,
+            ),
+          );
 
-        await _reloadUid(profile.uid);
+          await _reloadUid(profile.uid);
+        });
         notifyListeners();
         return const SyncResult(
           success: true,

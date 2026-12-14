@@ -38,29 +38,11 @@ class AssetPaths {
   static const String arrowLeft = 'assets/images/ui_elements/arrow_left.png';
   static const String arrowRight = 'assets/images/ui_elements/arrow_right.png';
   static const String backButton = 'assets/images/ui_elements/back_btn.png';
-  static const String continueButton =
-      'assets/images/ui_elements/contimue_btn.png';
   static const String defeatBanner =
       'assets/images/ui_elements/defeat_banner.png';
   static const String joystick = 'assets/images/ui_elements/joystick.png';
-  static const String lobbyButton = 'assets/images/ui_elements/lobby_btn.png';
-  static const String panel1 = 'assets/images/ui_elements/panel 1.png';
-  static const String panel2 = 'assets/images/ui_elements/panel 2.png';
-  static const String panel3 = 'assets/images/ui_elements/panel 3.png';
-  static const String panel4 = 'assets/images/ui_elements/panel 4.png';
-  static const String panel5 = 'assets/images/ui_elements/panel 5.png';
-  static const String panel6 = 'assets/images/ui_elements/panel 6.png';
-  static const String retryButton = 'assets/images/ui_elements/retry_btn.png';
-  static const String reviewWordsButton =
-      'assets/images/ui_elements/review_words_btn.png';
   static const String victoryBanner =
       'assets/images/ui_elements/victory_banner.png';
-
-  // HERO CARDS
-
-  static const String heroAldric = 'assets/images/hero/hero_card/Aldric.png';
-  static const String heroRaven = 'assets/images/hero/hero_card/Raven.png';
-  static const String heroRyo = 'assets/images/hero/hero_card/Ryo.png';
 
   // HERO STANDING GIFS
 
@@ -101,26 +83,92 @@ class AssetPaths {
   static const String bossMonsterDefeatedSheet =
       'assets/images/gameplay/boss_monster_defeated.png';
 
-  // TILED MAPS
+  // TILED MAPS (6 crisp Large Biome maps)
 
-  static const String autumnMapTmx = 'assets/map/autumn_map/autumn_map.tmx';
-  static const String desertMapTmx = 'assets/map/desert_map/desert_map.tmx';
-  static const String grasslandMapTmx = 'assets/map/grassland_map/grassland_map.tmx';
-  static const String iceMapTmx = 'assets/map/ice_map/ice_map.tmx';
-  static const String swampMapTmx = 'assets/map/swamp_map/swamp_map.tmx';
+  static const String grasslandMapTmx =
+      'assets/map/grassland/grassland.tmx';
+  static const String autumnMapTmx =
+      'assets/map/autumn_vale/autumn_vale.tmx';
+  static const String desertMapTmx =
+      'assets/map/desert_dunes/desert_dunes.tmx';
+  static const String iceMapTmx =
+      'assets/map/frost_peaks/frost_peaks.tmx';
+  static const String swampMapTmx =
+      'assets/map/misty_swamp/misty_swamp.tmx';
+  static const String skyKingdomMapTmx =
+      'assets/map/sky_kingdom/sky_kingdom.tmx';
 
   // AUDIO SFX
 
-  static const String sfxToggleLeft = 'assets/audio/sfx/toggle_001.ogg';
-  static const String sfxToggleRight = 'assets/audio/sfx/toggle_002.ogg';
-  static const String sfxSelect = 'assets/audio/sfx/select_007.ogg';
+  static const String sfxClick = 'assets/audio/sfx/click.mp3';
+  static const String sfxSelect = sfxClick;
+  static const String sfxToggleLeft = sfxClick;
+  static const String sfxToggleRight = sfxClick;
+  static const String sfxError = 'assets/audio/sfx/error.wav';
+  static const String sfxUpgrade = 'assets/audio/sfx/upgrade.wav';
+  static const String sfxVictory = 'assets/audio/sfx/victory.wav';
+  static const String sfxGameOver = 'assets/audio/sfx/game_over.wav';
+  static const String sfxPlusHp = 'assets/audio/sfx/plus_hp.wav';
+  static const String sfxWind = 'assets/audio/sfx/Wind effects 5.wav';
 
-  // AUDIO MUSIC
+  static const List<String> sfxHeroAttackCycle = [
+    'assets/audio/sfx/heroo_attack.wav',
+    'assets/audio/sfx/herro_attack2.wav',
+  ];
+  static const String sfxHeroHit = 'assets/audio/sfx/hero_hit.wav';
+  static const List<String> sfxGruntCycle = [
+    'assets/audio/sfx/grunt1.wav',
+    'assets/audio/sfx/grunt2.wav',
+  ];
+  static const String sfxPigGrunt = 'assets/audio/sfx/piggrunt2.wav';
+  static const String sfxMonsterAttack = 'assets/audio/sfx/monster_attack.wav';
+  static const List<String> sfxMiniMonsterCycle = [
+    'assets/audio/sfx/mini_monster1.wav',
+    'assets/audio/sfx/mini_monsters2.wav',
+  ];
+  static const List<String> sfxMonsterHitCycle = [
+    'assets/audio/sfx/monster_hit.wav',
+    'assets/audio/sfx/monster_hit2.wav',
+    'assets/audio/sfx/monster_hit3.wav',
+  ];
+  static const List<String> sfxMonsterDefeatedCycle = [
+    'assets/audio/sfx/monster_defeated.wav',
+    'assets/audio/sfx/monster_defeated1.wav',
+    'assets/audio/sfx/monster_defeated2.wav',
+  ];
+  static const List<String> sfxStepClothCycle = [
+    'assets/audio/sfx/step_cloth1.ogg',
+    'assets/audio/sfx/step_cloth2.ogg',
+    'assets/audio/sfx/step_cloth3.ogg',
+    'assets/audio/sfx/step_cloth4.ogg',
+  ];
+  static const List<String> sfxStepLeatherCycle = [
+    'assets/audio/sfx/step_lth1.ogg',
+    'assets/audio/sfx/step_lth2.ogg',
+    'assets/audio/sfx/step_lth33.ogg',
+    'assets/audio/sfx/step_lth4.ogg',
+  ];
+  static const List<String> sfxStepMetalCycle = [
+    'assets/audio/sfx/step_metal.ogg',
+    'assets/audio/sfx/step_metal (2).ogg',
+    'assets/audio/sfx/step_metal (3).ogg',
+    'assets/audio/sfx/step_metal (4).ogg',
+  ];
+
+  // AUDIO MUSIC (LOBBY ONLY)
 
   static const String musicNewSunrise = 'assets/audio/music/New Sunrise.wav';
   static const String musicTownTheme = 'assets/audio/music/TownTheme.mp3';
   static const String musicTadUnexplored =
       'assets/audio/music/tad_-_unexplored_-_expanded_1_by_bo_jingles.mp3';
-  static const String musicForestAmbience =
-      'assets/audio/music/Forest_Ambience.mp3';
+
+  // AUDIO MAP AMBIENCE (IN-GAME ONLY)
+
+  static const String ambienceForest =
+      'assets/audio/map_bg_misc/Forest_Ambience.mp3';
+  static const String ambienceMagical =
+      'assets/audio/map_bg_misc/magical.mp3';
+  static const String ambienceObserving =
+      'assets/audio/map_bg_misc/ObservingTheStar.ogg';
+  static const String musicForestAmbience = ambienceForest;
 }

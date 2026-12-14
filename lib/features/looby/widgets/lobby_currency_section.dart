@@ -1,9 +1,11 @@
 import 'package:battlelingual/core/components/app_image_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
+import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:flutter/material.dart';
 
+/// Displays the medieval coin & gem banner panels cleanly sized and aligned.
 class LobbyCurrencySection extends StatelessWidget {
   final String coinAmount;
   final String gemAmount;
@@ -17,24 +19,44 @@ class LobbyCurrencySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         _currencyPanel(context, AssetPaths.coinPanel, coinAmount),
-        SizedBox(width: ResponsiveUtils.width(context, 10)),  
-        _currencyPanel(context,  AssetPaths.gemPanel, gemAmount),
+        SizedBox(width: ResponsiveUtils.width(context, 8)),
+        _currencyPanel(context, AssetPaths.gemPanel, gemAmount),
       ],
     );
   }
 
-  AppImagePanel _currencyPanel(BuildContext context, String imagePath, String currencyAmmount) {
+  Widget _currencyPanel(
+    BuildContext context,
+    String imagePath,
+    String currencyAmount,
+  ) {
     return AppImagePanel(
       imagePath: imagePath,
-      padding:ResponsiveUtils.paddingOnly(  context, left: 37, top: 14, bottom:14),
-      child: SizedBox(
+      height: ResponsiveUtils.height(context, 42),
+      padding: ResponsiveUtils.paddingOnly(
+        context,
+        left: 38,
+        right: 14,
+        top: 6,
+        bottom: 6,
+      ),
+      child: Center(
         child: AppText(
-          text: currencyAmmount,
-          fontSize: ResponsiveUtils.fontSize(context, 15),
+          text: currencyAmount,
+          fontSize: ResponsiveUtils.fontSize(context, 14),
+          fontWeight: FontWeight.bold,
+          color: AppColors.textPrimary,
           maxLines: 1,
-          textAlign: TextAlign.start,
+          shadows: const [
+            Shadow(
+              color: AppColors.buttonShadow,
+              blurRadius: 3,
+              offset: Offset(0, 1),
+            ),
+          ],
         ),
       ),
     );

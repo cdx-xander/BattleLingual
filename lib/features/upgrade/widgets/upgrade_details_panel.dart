@@ -41,8 +41,8 @@ class UpgradeDetailsPanel extends StatelessWidget {
                 children: [
                   // Level transition banner
                   AppPaintedPanel(
-                    cornerLength: ResponsiveUtils.scale(context, 10),
-                    borderWidth: ResponsiveUtils.scale(context, 1.8),
+                    cornerLength: ResponsiveUtils.scale(context, 9),
+                    borderWidth: 1.5,
                     backgroundColors: const [
                       AppColors.backgroundMid,
                       AppColors.backgroundDark,
@@ -107,7 +107,7 @@ class UpgradeDetailsPanel extends StatelessWidget {
                   // Stat upgrades panel
                   AppPaintedPanel(
                     cornerLength: ResponsiveUtils.scale(context, 10),
-                    borderWidth: ResponsiveUtils.scale(context, 1.8),
+                    borderWidth: 1.6,
                     backgroundColors: const [
                       AppColors.backgroundDark,
                       AppColors.buttonBlueDark,
@@ -166,8 +166,8 @@ class UpgradeDetailsPanel extends StatelessWidget {
 
           // Cost bar
           AppPaintedPanel(
-            cornerLength: ResponsiveUtils.scale(context, 9),
-            borderWidth: ResponsiveUtils.scale(context, 1.8),
+            cornerLength: ResponsiveUtils.scale(context, 8),
+            borderWidth: 1.5,
             backgroundColors: const [
               AppColors.backgroundMid,
               AppColors.backgroundDark,

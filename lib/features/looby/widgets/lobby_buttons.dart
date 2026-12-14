@@ -3,6 +3,7 @@ import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:flutter/material.dart';
 
+/// Responsive medieval Lobby navigation & hero switcher overlay.
 class LobbyButtons extends StatelessWidget {
   final VoidCallback onSettingsPressed;
   final VoidCallback onShopPressed;
@@ -12,6 +13,8 @@ class LobbyButtons extends StatelessWidget {
   final VoidCallback onPlayPressed;
   final VoidCallback onLeftPressed;
   final VoidCallback onRightPressed;
+  final Key? libraryButtonKey;
+  final Key? playButtonKey;
 
   const LobbyButtons({
     super.key,
@@ -23,102 +26,129 @@ class LobbyButtons extends StatelessWidget {
     required this.onPlayPressed,
     required this.onLeftPressed,
     required this.onRightPressed,
+    this.libraryButtonKey,
+    this.playButtonKey,
   });
 
   @override
   Widget build(BuildContext context) {
+    final screenH = MediaQuery.sizeOf(context).height;
+
     return Stack(
       children: [
-        // SETTINGS
+        // Top-right Settings button cleanly aligned with Currency Bar
         Positioned(
-          top: ResponsiveUtils.height(context, 20),
-          right: ResponsiveUtils.width(context, 30),
-          width: ResponsiveUtils.width(context, 25),
+          top: ResponsiveUtils.height(context, 18),
+          right: ResponsiveUtils.width(context, 22),
+          width: ResponsiveUtils.scale(context, 30),
           child: AppImageButton(
             imagePath: AssetPaths.settingsButton,
             onPressed: onSettingsPressed,
           ),
         ),
 
-        // SHOP
+        // Right-side Shop & Achievements action rail
         Positioned(
-          top: ResponsiveUtils.height(context, 80),
-          right: ResponsiveUtils.width(context, 40),
-          width: ResponsiveUtils.width(context, 70),
-          child: AppImageButton(
-            imagePath: AssetPaths.shopButton,
-            onPressed: onShopPressed,
+          top: ResponsiveUtils.height(context, 100),
+          right: ResponsiveUtils.width(context, 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: ResponsiveUtils.width(context, 68),
+                child: AppImageButton(
+                  imagePath: AssetPaths.shopButton,
+                  onPressed: onShopPressed,
+                ),
+              ),
+              SizedBox(height: ResponsiveUtils.height(context, 12)),
+              SizedBox(
+                width: ResponsiveUtils.width(context, 68),
+                child: AppImageButton(
+                  imagePath: AssetPaths.achievementsButton,
+                  onPressed: onAchievementsPressed,
+                ),
+              ),
+            ],
           ),
         ),
 
-        // ACHIEVEMENTS
+        // Left / Right Hero switcher flanking the centered hero symmetrically
         Positioned(
-          top: ResponsiveUtils.height(context, 170),
-          right: ResponsiveUtils.width(context, 40),
-          width: ResponsiveUtils.width(context, 70),
-          child: AppImageButton(
-            imagePath: AssetPaths.achievementsButton,
-            onPressed: onAchievementsPressed,
-          ),
-        ),
-
-        // LIBRARY
-        Positioned(
-          left: ResponsiveUtils.width(context, 40),
-          bottom: ResponsiveUtils.height(context, 30),
-          width: ResponsiveUtils.width(context, 110),
-          child: AppImageButton(
-            imagePath: AssetPaths.libraryButton,
-            onPressed: onLibraryPressed,
-          ),
-        ),
-
-        // UPGRADE
-        Positioned(
+          top: screenH * 0.44,
           left: 0,
           right: 0,
-          bottom: ResponsiveUtils.height(context, 30),
-          height: ResponsiveUtils.height(context, 50),
           child: Center(
-            child: AppImageButton(
-              imagePath: AssetPaths.upgradeButton,
-              onPressed: onUpgradePressed,
+            child: SizedBox(
+              width: ResponsiveUtils.width(context, 350),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SizedBox(
+                    width: ResponsiveUtils.width(context, 40),
+                    child: AppImageButton(
+                      imagePath: AssetPaths.arrowLeft,
+                      sfxPath: AssetPaths.sfxClick,
+                      onPressed: onLeftPressed,
+                    ),
+                  ),
+                  SizedBox(
+                    width: ResponsiveUtils.width(context, 40),
+                    child: AppImageButton(
+                      imagePath: AssetPaths.arrowRight,
+                      sfxPath: AssetPaths.sfxClick,
+                      onPressed: onRightPressed,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
 
-        // PLAY
         Positioned(
-          right: ResponsiveUtils.width(context, 40),
-          bottom: ResponsiveUtils.height(context, 30),
-          width: ResponsiveUtils.width(context, 170),
-          child: AppImageButton(
-            imagePath: AssetPaths.playButton,
-            onPressed: onPlayPressed,
+          left:0,
+          right: 0,
+          bottom: ResponsiveUtils.height(context, 22),
+          child: Center(
+            child: SizedBox(
+              height: ResponsiveUtils.height(context, 48),
+              child: AppImageButton(
+                imagePath: AssetPaths.upgradeButton,
+                onPressed: onUpgradePressed,
+              ),
+            ),
           ),
         ),
 
-        // left arrow
+        // Clean bottom navigation dock: Library (left), Upgrade (center), Play (right)
         Positioned(
-          left: ResponsiveUtils.width(context, 250),
-          bottom: ResponsiveUtils.height(context, 150),
-          width: ResponsiveUtils.width(context, 40),
-          child: AppImageButton(
-            imagePath: AssetPaths.arrowLeft,
-            sfxPath: AssetPaths.sfxToggleLeft,
-            onPressed: onLeftPressed,
-          ),
-        ),
+          left: ResponsiveUtils.width(context, 55),
+          right: ResponsiveUtils.width(context, 28),
+          bottom: ResponsiveUtils.height(context, 22),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(
+                key: libraryButtonKey,
+                width: ResponsiveUtils.width(context, 100),
+                child: AppImageButton(
+                  imagePath: AssetPaths.libraryButton,
+                  onPressed: onLibraryPressed,
+                ),
+              ),
+              const Spacer(),
 
-        // right arrow
-        Positioned(
-          right: ResponsiveUtils.width(context, 250),
-          bottom: ResponsiveUtils.height(context, 150),
-          width: ResponsiveUtils.width(context, 40),
-          child: AppImageButton(
-            imagePath: AssetPaths.arrowRight,
-            sfxPath: AssetPaths.sfxToggleRight,
-            onPressed: onRightPressed,
+              const Spacer(),
+              SizedBox(
+                key: playButtonKey,
+                width: ResponsiveUtils.width(context, 168),
+                child: AppImageButton(
+                  imagePath: AssetPaths.playButton,
+                  onPressed: onPlayPressed,
+                ),
+              ),
+            ],
           ),
         ),
       ],

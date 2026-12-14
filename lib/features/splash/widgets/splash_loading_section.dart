@@ -1,4 +1,3 @@
-
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
@@ -21,22 +20,35 @@ class SplashLoadingSection extends StatelessWidget {
       children: [
         AppText(
           text: status,
-          color: AppColors.textPrimary,
-          fontSize: ResponsiveUtils.fontSize(context, 15),
+          color: AppColors.surfaceParchment,
+          fontSize: ResponsiveUtils.fontSize(context, 14),
+          fontWeight: FontWeight.w600,
+          shadows: const [
+            Shadow(
+              color: AppColors.buttonShadow,
+              blurRadius: 4,
+              offset: Offset(0, 1.5),
+            ),
+          ],
         ),
-
-        SizedBox(height: ResponsiveUtils.height(context, 10)),
-
+        SizedBox(height: ResponsiveUtils.height(context, 8)),
         Container(
           height: ResponsiveUtils.height(context, 13),
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppColors.surfaceParchment,
+            color: AppColors.backgroundDark.withValues(alpha: 0.85),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: AppColors.backgroundMid,
-              width: ResponsiveUtils.width(context, 2),
+              color: AppColors.buttonGoldMid,
+              width: ResponsiveUtils.width(context, 1.8),
             ),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.buttonShadow,
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
@@ -49,8 +61,8 @@ class SplashLoadingSection extends StatelessWidget {
               builder: (context, value, child) {
                 return LinearProgressIndicator(
                   value: value,
-                  backgroundColor: AppColors.surfaceParchment,
-                  valueColor: AlwaysStoppedAnimation<Color>(
+                  backgroundColor: Colors.transparent,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
                     AppColors.accentGold,
                   ),
                 );

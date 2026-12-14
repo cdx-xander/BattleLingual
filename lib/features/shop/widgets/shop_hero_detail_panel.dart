@@ -166,7 +166,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
                         // Stats container
                         AppPaintedPanel(
                           cornerLength: ResponsiveUtils.scale(context, 9),
-                          borderWidth: ResponsiveUtils.scale(context, 1.8),
+                          borderWidth: 1.5,
                           backgroundColors: const [
                             AppColors.backgroundDark,
                             AppColors.buttonBlueDark,
@@ -176,7 +176,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
                           padding: ResponsiveUtils.paddingSymmetric(
                             context,
                             horizontal: 10,
-                            vertical: 6,
+                            vertical: 7,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -309,8 +309,8 @@ class ShopHeroDetailPanel extends StatelessWidget {
 
                 // Price / Owned status bar
                 AppPaintedPanel(
-                  cornerLength: ResponsiveUtils.scale(context, 9),
-                  borderWidth: ResponsiveUtils.scale(context, 1.8),
+                  cornerLength: ResponsiveUtils.scale(context, 8),
+                  borderWidth: 1.5,
                   backgroundColors: const [
                     AppColors.backgroundMid,
                     AppColors.backgroundDark,
@@ -320,7 +320,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
                   padding: ResponsiveUtils.paddingSymmetric(
                     context,
                     horizontal: 10,
-                    vertical: 4,
+                    vertical: 5,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -386,7 +386,7 @@ class ShopHeroDetailPanel extends StatelessWidget {
                             ]
                           : null)
                       : AppColors.paintedGoldBackgroundColor,
-                  onPressed: onActionPressed,
+                  onPressed: isEquipped ? null : onActionPressed,
                   child: AppText(
                     text: hero.isOwned
                         ? (isEquipped ? 'EQUIPPED' : 'SELECT HERO')

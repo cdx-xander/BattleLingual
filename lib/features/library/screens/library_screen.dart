@@ -1,13 +1,15 @@
+import 'package:battlelingual/core/components/app_center_toast.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
-import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
+import 'package:battlelingual/features/library/controller/library_controller.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
-import 'package:battlelingual/features/library/services/library_tts_service.dart';
 import 'package:battlelingual/features/library/widgets/library_background.dart';
 import 'package:battlelingual/features/library/widgets/library_category_sidebar.dart';
 import 'package:battlelingual/features/library/widgets/library_header.dart';
 import 'package:battlelingual/features/library/widgets/library_word_detail_panel.dart';
 import 'package:battlelingual/features/library/widgets/library_word_list.dart';
+import 'package:battlelingual/features/tutorial/controller/tutorial_controller.dart';
+import 'package:battlelingual/features/tutorial/widgets/interactive_tutorial_modal.dart';
 import 'package:flutter/material.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -20,242 +22,187 @@ class LibraryScreen extends StatefulWidget {
 }
 
 class _LibraryScreenState extends State<LibraryScreen> {
-  final LibraryTtsService _ttsService = LibraryTtsService();
-  final TextEditingController _searchController = TextEditingController();
-
-  late List<LibraryWordItem> _words;
-  late LibraryCategory _selectedCategory;
-  late String _selectedWordId;
-  String _searchQuery = '';
-  bool _isSlowSpeech = false;
-  String? _speakingKey;
+  late final LibraryController _controller;
+  final GlobalKey _backTourKey = GlobalKey();
+  final GlobalKey _speakTourKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _selectedCategory = widget.initialCategory ?? LibraryCategory.greetings;
-    _words = List<LibraryWordItem>.from(GameStateService.instance.libraryWords);
-    _selectedWordId = _words
-        .firstWhere(
-          (item) => item.category == _selectedCategory,
-          orElse: () => _words.first,
-        )
-        .id;
-    GameStateService.instance.addListener(_onStateChanged);
-
-    _ttsService.onComplete = () {
+    _controller = LibraryController(initialCategory: widget.initialCategory);
+    _controller.onSpeechError = (message) {
       if (!mounted) return;
-      setState(() => _speakingKey = null);
+      showCenterNoticeModal(
+        context,
+        message: 'Speech unavailable: $message',
+        tone: AppNoticeTone.error,
+      );
     };
-    _ttsService.onError = (message) {
-      if (!mounted) return;
-      setState(() => _speakingKey = null);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('Speech unavailable: $message'),
-            backgroundColor: AppColors.error,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-    };
-  }
-
-  void _onStateChanged() {
-    if (!mounted) return;
-    setState(() {
-      _words = List<LibraryWordItem>.from(GameStateService.instance.libraryWords);
-    });
   }
 
   @override
   void dispose() {
-    GameStateService.instance.removeListener(_onStateChanged);
-    _searchController.dispose();
-    _ttsService.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
-  Map<LibraryCategory, int> get _categoryCounts {
-    final counts = <LibraryCategory, int>{
-      for (final category in LibraryCategory.values) category: 0,
-    };
-    for (final word in _words) {
-      counts[word.category] = (counts[word.category] ?? 0) + 1;
-    }
-    return counts;
-  }
-
-  List<LibraryWordItem> get _visibleWords {
-    final query = _searchQuery.trim().toLowerCase();
-    return _words.where((word) {
-      if (word.category != _selectedCategory) return false;
-      if (query.isEmpty) return true;
-      return word.spanish.toLowerCase().contains(query) ||
-          word.english.toLowerCase().contains(query) ||
-          word.phonetic.toLowerCase().contains(query);
-    }).toList();
-  }
-
-  LibraryWordItem get _selectedWord {
-    return _words.firstWhere(
-      (word) => word.id == _selectedWordId,
-      orElse: () => _words.first,
+  void _handleExitLibrary() {
+    TutorialController.instance.handleScreenExited(
+      screenSteps: const {
+        TutorialTourStep.libraryListen,
+        TutorialTourStep.libraryBack,
+      },
+      fallbackStep: TutorialTourStep.lobbyPlay,
     );
-  }
-
-  int get _masteredCount => _words.where((word) => word.isMastered).length;
-
-  void _selectCategory(LibraryCategory category) {
-    setState(() {
-      _selectedCategory = category;
-      _searchController.clear();
-      _searchQuery = '';
-      final visible = _visibleWords;
-      if (visible.isNotEmpty) {
-        _selectedWordId = visible.first.id;
-      }
-    });
-  }
-
-  void _speak(String text, String key) {
-    setState(() => _speakingKey = key);
-    _ttsService.speak(text, slow: _isSlowSpeech);
-  }
-
-  void _toggleMastered(LibraryWordItem target) {
-    setState(() {
-      _words = _words
-          .map(
-            (item) => item.id == target.id
-                ? item.copyWith(isMastered: !item.isMastered)
-                : item,
-          )
-          .toList();
-    });
-  }
-
-  void _stepSelection(int delta, List<LibraryWordItem> visibleWords) {
-    final index = visibleWords.indexWhere((w) => w.id == _selectedWordId);
-    if (index == -1) return;
-    final nextIndex = index + delta;
-    if (nextIndex < 0 || nextIndex >= visibleWords.length) return;
-    setState(() => _selectedWordId = visibleWords[nextIndex].id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleWords = _visibleWords;
-    final activeWord = _selectedWord;
-    final activeIndex =
-        visibleWords.indexWhere((word) => word.id == activeWord.id);
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _handleExitLibrary();
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final visibleWords = _controller.visibleWords;
+            final activeWord = _controller.selectedWord;
+            final activeIndex =
+                visibleWords.indexWhere((word) => word.id == activeWord.id);
 
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // BACKGROUND
-          const LibraryBackground(),
-
-          // TOP HEADER
-          Positioned(
-            top: ResponsiveUtils.height(context, 10),
-            left: ResponsiveUtils.width(context, 18),
-            right: ResponsiveUtils.width(context, 18),
-            height: ResponsiveUtils.height(context, 48),
-            child: LibraryHeader(
-              masteredCount: _masteredCount,
-              totalCount: _words.length,
-              isSlowSpeech: _isSlowSpeech,
-              onToggleSpeechSpeed: () {
-                setState(() => _isSlowSpeech = !_isSlowSpeech);
-              },
-            ),
-          ),
-
-          // MAIN 3-COLUMN MASTER-DETAIL LAYOUT
-          Positioned(
-            top: ResponsiveUtils.height(context, 66),
-            bottom: ResponsiveUtils.height(context, 12),
-            left: ResponsiveUtils.width(context, 18),
-            right: ResponsiveUtils.width(context, 18),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            return Stack(
+              fit: StackFit.expand,
               children: [
-                // LEFT: SPANISH CATEGORIES
-                SizedBox(
-                  width: ResponsiveUtils.width(context, 172),
-                  child: LibraryCategorySidebar(
-                    selectedCategory: _selectedCategory,
-                    categoryCounts: _categoryCounts,
-                    onCategorySelected: _selectCategory,
-                  ),
-                ),
-
-                SizedBox(width: ResponsiveUtils.width(context, 10)),
-
-                // MIDDLE: SEARCH + WORD CARDS WITH TTS BUTTONS
-                SizedBox(
-                  width: ResponsiveUtils.width(context, 336),
-                  child: LibraryWordList(
-                    activeCategory: _selectedCategory,
-                    words: visibleWords,
-                    selectedWordId: activeWord.id,
-                    speakingKey: _speakingKey,
-                    searchController: _searchController,
-                    onSearchChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                        final filtered = _visibleWords;
-                        if (filtered.isNotEmpty &&
-                            !filtered.any((w) => w.id == _selectedWordId)) {
-                          _selectedWordId = filtered.first.id;
-                        }
-                      });
-                    },
-                    onClearSearch: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                    onWordSelected: (word) {
-                      setState(() => _selectedWordId = word.id);
-                    },
-                    onSpeakWord: (word) {
-                      setState(() => _selectedWordId = word.id);
-                      _speak(word.spanish, 'word:${word.id}');
-                    },
-                  ),
-                ),
-
-                SizedBox(width: ResponsiveUtils.width(context, 10)),
-
-                // RIGHT: STUDY PANEL WITH WORD & EXAMPLE TTS
-                Expanded(
-                  child: LibraryWordDetailPanel(
-                    word: activeWord,
-                    isSpeakingWord: _speakingKey == 'word:${activeWord.id}',
-                    isSpeakingExample:
-                        _speakingKey == 'example:${activeWord.id}',
-                    hasPrevious: activeIndex > 0,
-                    hasNext: activeIndex != -1 &&
-                        activeIndex < visibleWords.length - 1,
-                    onSpeakWord: () =>
-                        _speak(activeWord.spanish, 'word:${activeWord.id}'),
-                    onSpeakExample: () => _speak(
-                      activeWord.exampleSpanish,
-                      'example:${activeWord.id}',
+                const LibraryBackground(),
+                SafeArea(
+                  child: Padding(
+                    padding: ResponsiveUtils.paddingSymmetric(
+                      context,
+                      horizontal: 18,
+                      vertical: 10,
                     ),
-                    onToggleMastered: () => _toggleMastered(activeWord),
-                    onPrevious: () => _stepSelection(-1, visibleWords),
-                    onNext: () => _stepSelection(1, visibleWords),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: ResponsiveUtils.height(context, 48),
+                          child: LibraryHeader(
+                            backButtonKey: _backTourKey,
+                            onBackPressed: () => Navigator.of(context).pop(),
+                            masteredCount: _controller.masteredCount,
+                            totalCount: _controller.totalWordCount,
+                            isSlowSpeech: _controller.isSlowSpeech,
+                            onToggleSpeechSpeed: _controller.toggleSpeechSpeed,
+                          ),
+                        ),
+                        SizedBox(height: ResponsiveUtils.height(context, 8)),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                flex: 21,
+                                child: LibraryCategorySidebar(
+                                  selectedCategory: _controller.selectedCategory,
+                                  categoryCounts: _controller.categoryCounts,
+                                  onCategorySelected: _controller.selectCategory,
+                                ),
+                              ),
+                              SizedBox(width: ResponsiveUtils.width(context, 10)),
+                              Expanded(
+                                flex: 39,
+                                child: LibraryWordList(
+                                  activeCategory: _controller.selectedCategory,
+                                  words: visibleWords,
+                                  selectedWordId: activeWord.id,
+                                  speakingKey: _controller.speakingKey,
+                                  searchController: _controller.searchController,
+                                  onSearchChanged: _controller.updateSearch,
+                                  onClearSearch: _controller.clearSearch,
+                                  onWordSelected: (word) =>
+                                      _controller.selectWord(word.id),
+                                  onSpeakWord: (word) {
+                                    _controller.selectWord(word.id);
+                                    _controller.speak(
+                                      word.spanish,
+                                      'word:${word.id}',
+                                    );
+                                  },
+                                ),
+                              ),
+                              SizedBox(width: ResponsiveUtils.width(context, 10)),
+                              Expanded(
+                                flex: 40,
+                                child: LibraryWordDetailPanel(
+                                  speakButtonKey: _speakTourKey,
+                                  word: activeWord,
+                                  isSpeakingWord: _controller.speakingKey ==
+                                      'word:${activeWord.id}',
+                                  isSpeakingExample: _controller.speakingKey ==
+                                      'example:${activeWord.id}',
+                                  hasPrevious: activeIndex > 0,
+                                  hasNext: activeIndex != -1 &&
+                                      activeIndex < visibleWords.length - 1,
+                                  onSpeakWord: () {
+                                    _controller.speak(
+                                      activeWord.spanish,
+                                      'word:${activeWord.id}',
+                                    );
+                                    TutorialController.instance.advanceFromStep(
+                                      TutorialTourStep.libraryListen,
+                                      next: TutorialTourStep.libraryBack,
+                                    );
+                                  },
+                                  onSpeakExample: () => _controller.speak(
+                                    activeWord.exampleSpanish,
+                                    'example:${activeWord.id}',
+                                  ),
+                                  onToggleMastered: () =>
+                                      _controller.toggleMastered(activeWord),
+                                  onPrevious: () => _controller.stepSelection(-1),
+                                  onNext: () => _controller.stepSelection(1),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ),
+                GuidedTourLayer(
+                  targets: [
+                    TourTargetSpec(
+                      step: TutorialTourStep.libraryListen,
+                      targetKey: _speakTourKey,
+                      icon: Icons.record_voice_over_rounded,
+                      accentColor: AppColors.highlightCyan,
+                      title: 'Listen & Practice Words',
+                      message:
+                          'Pick topics on the left, read the sound clue, and tap PRONOUNCE (ES) here to hear real Spanish speech!',
+                      tapPrompt: 'Tap Pronounce!',
+                      nextButtonLabel: 'Next →',
+                      onNextPressed: () => TutorialController.instance.goToStep(
+                        TutorialTourStep.libraryBack,
+                      ),
+                    ),
+                    TourTargetSpec(
+                      step: TutorialTourStep.libraryBack,
+                      targetKey: _backTourKey,
+                      icon: Icons.arrow_back_rounded,
+                      title: 'Return to the Lobby',
+                      message:
+                          'Awesome! Now tap the Back button to head back to the Lobby and jump into a real battle.',
+                      tapPrompt: 'Tap Back!',
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }

@@ -53,12 +53,12 @@ class AchievementsCard extends StatelessWidget {
         children: [
           // Trophy / category icon badge
           AppPaintedPanel(
-            width: ResponsiveUtils.scale(context, 46),
-            height: ResponsiveUtils.scale(context, 46),
-            cornerLength: ResponsiveUtils.scale(context, 9),
-            borderWidth: ResponsiveUtils.scale(context, 2),
+            width: ResponsiveUtils.scale(context, 44),
+            height: ResponsiveUtils.scale(context, 44),
+            cornerLength: ResponsiveUtils.scale(context, 8),
+            borderWidth: 1.6,
             backgroundColors: [
-              achievement.category.accentColor.withValues(alpha: 0.8),
+              achievement.category.accentColor.withValues(alpha: 0.78),
               AppColors.backgroundDark,
             ],
             shadowBlur: 3,
@@ -68,9 +68,9 @@ class AchievementsCard extends StatelessWidget {
               child: Icon(
                 achievement.icon,
                 color: isClaimed
-                    ? AppColors.textPrimary.withValues(alpha: 0.75)
+                    ? AppColors.textMuted
                     : AppColors.buttonGoldLight,
-                size: ResponsiveUtils.scale(context, 22),
+                size: ResponsiveUtils.scale(context, 21),
               ),
             ),
           ),
@@ -98,26 +98,28 @@ class AchievementsCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: ResponsiveUtils.width(context, 6)),
-                    AppPaintedPanel(
-                      cornerLength: ResponsiveUtils.scale(context, 4),
-                      borderWidth: ResponsiveUtils.scale(context, 1.2),
-                      backgroundColors: [
-                        achievement.category.accentColor
-                            .withValues(alpha: 0.75),
-                        AppColors.backgroundDark,
-                      ],
-                      shadowBlur: 0,
-                      shadowOffset: Offset.zero,
+                    Container(
+                      decoration: BoxDecoration(
+                        color: achievement.category.accentColor
+                            .withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: achievement.category.accentColor
+                              .withValues(alpha: 0.45),
+                          width: 0.9,
+                        ),
+                      ),
                       padding: ResponsiveUtils.paddingSymmetric(
                         context,
                         horizontal: 6,
-                        vertical: 1,
+                        vertical: 1.5,
                       ),
                       child: AppText(
                         text: achievement.category.shortLabel,
                         fontSize: ResponsiveUtils.fontSize(context, 7.5),
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.6,
+                        color: achievement.category.accentColor,
                         maxLines: 1,
                       ),
                     ),

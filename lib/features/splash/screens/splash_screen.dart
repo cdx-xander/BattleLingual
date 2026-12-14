@@ -1,11 +1,10 @@
-import 'package:battlelingual/app/routes/app_routes.dart';
-import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
+import 'package:battlelingual/features/splash/controller/splash_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/splash_background.dart';
-import '../widgets/splash_logo.dart';
 import '../widgets/splash_loading_section.dart';
+import '../widgets/splash_logo.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -15,47 +14,25 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  double loadingProgress = 0.0;
-  String loadingStatus = 'Preparing BattleLingual...';
-
-  final List<String> loadingMessages = [
-    'Loading game resources...',
-    'Checking saved progress on your phone...',
-    'Preparing Spanish lessons & audio...',
-    'Preparing battle arenas...',
-    'Ready to play!',
-  ];
+  late final SplashController _controller;
 
   @override
   void initState() {
     super.initState();
-    _loadApp();
+    _controller = SplashController();
+    _startApp();
   }
 
-  Future<void> _loadApp() async {
-    final initFuture = GameStateService.instance.initialize();
-    for (int i = 0; i < loadingMessages.length; i++) {
-      await Future.delayed(const Duration(milliseconds: 350));
-      if (!mounted) return;
-      setState(() {
-        loadingProgress = (i + 1) / loadingMessages.length;
-        loadingStatus = loadingMessages[i];
-      });
-    }
-
-    await initFuture;
-    await Future.delayed(const Duration(milliseconds: 250));
-
-    if (!mounted) return;
-
-    _navigateAfterLoading();
-  }
-
-  void _navigateAfterLoading() {
-    final nextRoute = GameStateService.instance.isSignedIn
-        ? AppRoutes.lobby
-        : AppRoutes.signIn;
+  Future<void> _startApp() async {
+    final nextRoute = await _controller.runStartupSequence();
+    if (!mounted || nextRoute == null) return;
     Navigator.pushReplacementNamed(context, nextRoute);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -64,32 +41,37 @@ class _SplashScreenState extends State<SplashScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-
-          // game background
           const SplashBackground(),
-
           SafeArea(
-            child: Stack(
-              children: [
-                // game logo
-                Positioned(
-                  top: ResponsiveUtils.width(context, 15),
-                  left: 0,
-                  right: 0,
-                  height: ResponsiveUtils.height(context, 100),
-                  child: const SplashLogo(),
-                ),
-
-                Positioned(
-                  left: ResponsiveUtils.width(context, 50),
-                  right: ResponsiveUtils.width(context, 50),
-                  bottom: ResponsiveUtils.width(context, 10),
-                  child: SplashLoadingSection(
-                    progress: loadingProgress,
-                    status: loadingStatus,
-                  ),
-                ),
-              ],
+            child: Padding(
+              padding: ResponsiveUtils.paddingSymmetric(
+                context,
+                horizontal: 32,
+                vertical: 16,
+              ),
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) {
+                  return Column(
+                    children: [
+                      SizedBox(
+                        height: ResponsiveUtils.height(context, 108),
+                        child: const SplashLogo(),
+                      ),
+                      const Spacer(),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: ResponsiveUtils.width(context, 540),
+                        ),
+                        child: SplashLoadingSection(
+                          progress: _controller.loadingProgress,
+                          status: _controller.loadingStatus,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ],

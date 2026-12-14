@@ -3,7 +3,6 @@ import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
-import 'package:battlelingual/core/services/audio_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/gameplay/models/battle_monster.dart';
 import 'package:battlelingual/features/gameplay/models/hero_direction.dart';
@@ -17,6 +16,8 @@ class GameplayControls extends StatelessWidget {
   final ValueChanged<int> onOptionSelected;
   final VoidCallback? onSpeakWord;
   final bool isSpeaking;
+  final Key? joystickTourKey;
+  final Key? optionsPanelTourKey;
 
   const GameplayControls({
     super.key,
@@ -27,6 +28,8 @@ class GameplayControls extends StatelessWidget {
     required this.onOptionSelected,
     this.onSpeakWord,
     this.isSpeaking = false,
+    this.joystickTourKey,
+    this.optionsPanelTourKey,
   });
 
   @override
@@ -34,11 +37,14 @@ class GameplayControls extends StatelessWidget {
     final monster = activeMonster;
     if (monster == null) {
       return Positioned(
-        left: ResponsiveUtils.width(context, 60),
-        bottom: ResponsiveUtils.height(context, 30),
-        child: _VirtualJoystick(
-          key: const ValueKey('gameplay_joystick'),
-          onDirectionChanged: onDirectionChanged,
+        left: ResponsiveUtils.width(context, 48),
+        bottom: ResponsiveUtils.height(context, 24),
+        child: KeyedSubtree(
+          key: joystickTourKey,
+          child: _VirtualJoystick(
+            key: const ValueKey('gameplay_joystick'),
+            onDirectionChanged: onDirectionChanged,
+          ),
         ),
       );
     }
@@ -46,14 +52,17 @@ class GameplayControls extends StatelessWidget {
     return Positioned(
       right: ResponsiveUtils.width(context, 14),
       bottom: ResponsiveUtils.height(context, 10),
-      child: _WordOptionsBar(
-        key: const ValueKey('word_options_panel'),
-        monster: monster,
-        selectedOptionIndex: selectedOptionIndex,
-        lastAnswerCorrect: lastAnswerCorrect,
-        onOptionSelected: onOptionSelected,
-        onSpeakWord: onSpeakWord,
-        isSpeaking: isSpeaking,
+      child: KeyedSubtree(
+        key: optionsPanelTourKey,
+        child: _WordOptionsBar(
+          key: const ValueKey('word_options_panel'),
+          monster: monster,
+          selectedOptionIndex: selectedOptionIndex,
+          lastAnswerCorrect: lastAnswerCorrect,
+          onOptionSelected: onOptionSelected,
+          onSpeakWord: monster.showSpeakerButton ? onSpeakWord : null,
+          isSpeaking: isSpeaking,
+        ),
       ),
     );
   }
@@ -77,9 +86,8 @@ class _VirtualJoystickState extends State<_VirtualJoystick> {
 
   void _updateFromLocalPosition(
     Offset localPosition,
-    double size, {
-    required bool playSfxIfStarting,
-  }) {
+    double size,
+  ) {
     if (!mounted) return;
     final center = Offset(size / 2, size / 2);
     final rawDelta = localPosition - center;
@@ -100,12 +108,6 @@ class _VirtualJoystickState extends State<_VirtualJoystick> {
         nextDirection =
             rawDelta.dy >= 0 ? HeroDirection.down : HeroDirection.up;
       }
-    }
-
-    if (playSfxIfStarting &&
-        _activeDirection == null &&
-        nextDirection != null) {
-      AudioService.instance.playSelect();
     }
 
     final directionChanged = _activeDirection != nextDirection;
@@ -134,7 +136,7 @@ class _VirtualJoystickState extends State<_VirtualJoystick> {
 
   @override
   Widget build(BuildContext context) {
-    final outerSize = ResponsiveUtils.scale(context, 134);
+    final outerSize = ResponsiveUtils.scale(context, 130);
     final knobSize = outerSize * 0.34;
 
     return Listener(
@@ -142,12 +144,10 @@ class _VirtualJoystickState extends State<_VirtualJoystick> {
       onPointerDown: (event) => _updateFromLocalPosition(
         event.localPosition,
         outerSize,
-        playSfxIfStarting: true,
       ),
       onPointerMove: (event) => _updateFromLocalPosition(
         event.localPosition,
         outerSize,
-        playSfxIfStarting: false,
       ),
       onPointerUp: (_) => _reset(),
       onPointerCancel: (_) => _reset(),
@@ -162,7 +162,11 @@ class _VirtualJoystickState extends State<_VirtualJoystick> {
               height: outerSize * 0.72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.backgroundDark.withValues(alpha: 0.45),
+                color: AppColors.backgroundDark.withValues(alpha: 0.48),
+                border: Border.all(
+                  color: AppColors.buttonGoldDark.withValues(alpha: 0.65),
+                  width: 1.4,
+                ),
               ),
             ),
             Image.asset(
@@ -188,8 +192,8 @@ class _VirtualJoystickState extends State<_VirtualJoystick> {
                   border: Border.all(
                     color: _activeDirection != null
                         ? AppColors.accentGold
-                        : AppColors.buttonGoldDark,
-                    width: ResponsiveUtils.scale(context, 2.5),
+                        : AppColors.buttonGoldMid,
+                    width: ResponsiveUtils.scale(context, 2.2),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -230,14 +234,15 @@ class _WordOptionsBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final options = monster.options;
     final buttonGap = ResponsiveUtils.height(context, 5);
+    final hasWord = monster.promptWord.isNotEmpty;
 
     return AppPaintedPanel(
-      width: ResponsiveUtils.width(context, 192),
+      width: ResponsiveUtils.width(context, 214),
       cornerLength: ResponsiveUtils.scale(context, 12),
-      borderWidth: ResponsiveUtils.scale(context, 2.2),
+      borderWidth: 2.2,
       backgroundColors: [
-        AppColors.backgroundDark.withValues(alpha: 0.92),
-        AppColors.buttonBlueDark.withValues(alpha: 0.95),
+        AppColors.backgroundMid.withValues(alpha: 0.94),
+        AppColors.backgroundDark.withValues(alpha: 0.96),
       ],
       padding: ResponsiveUtils.paddingSymmetric(
         context,
@@ -248,22 +253,74 @@ class _WordOptionsBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: ResponsiveUtils.paddingSymmetric(
+                  context,
+                  horizontal: 6,
+                  vertical: 1.5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.highlightCyan.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(
+                    color: AppColors.highlightCyan.withValues(alpha: 0.35),
+                    width: 0.8,
+                  ),
+                ),
+                child: AppText(
+                  text: monster.challengeMode.chipLabel,
+                  fontSize: ResponsiveUtils.fontSize(context, 8),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.highlightCyan,
+                ),
+              ),
+              if (monster.isBoss) ...[
+                SizedBox(width: ResponsiveUtils.width(context, 5)),
+                Container(
+                  padding: ResponsiveUtils.paddingSymmetric(
+                    context,
+                    horizontal: 6,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.highlightMagenta.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
+                      color: AppColors.highlightMagenta.withValues(alpha: 0.5),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: AppText(
+                    text: 'BOSS',
+                    fontSize: ResponsiveUtils.fontSize(context, 8),
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.highlightMagenta,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 4)),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AppText(
-                  text: 'Translate: ',
-                  fontSize: ResponsiveUtils.fontSize(context, 11),
+                  text: monster.promptPrefix,
+                  fontSize: ResponsiveUtils.fontSize(context, 10.5),
                   color: AppColors.textPrimary,
                 ),
-                AppText(
-                  text: monster.currentWord.spanish,
-                  fontSize: ResponsiveUtils.fontSize(context, 12.5),
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.accentGold,
-                ),
+                if (hasWord)
+                  AppText(
+                    text: monster.promptWord,
+                    fontSize: ResponsiveUtils.fontSize(context, 12.5),
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.accentGold,
+                  ),
                 if (onSpeakWord != null) ...[
                   SizedBox(width: ResponsiveUtils.width(context, 5)),
                   InkWell(
@@ -271,12 +328,12 @@ class _WordOptionsBar extends StatelessWidget {
                     onTap: onSpeakWord,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.all(3),
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: (isSpeaking
                                 ? AppColors.highlightCyan
                                 : AppColors.accentGold)
-                            .withValues(alpha: 0.2),
+                            .withValues(alpha: 0.18),
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isSpeaking
@@ -298,7 +355,33 @@ class _WordOptionsBar extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: ResponsiveUtils.height(context, 6)),
+          if (monster.hasMissedCurrentWord) ...[
+            SizedBox(height: ResponsiveUtils.height(context, 4)),
+            Container(
+              padding: ResponsiveUtils.paddingSymmetric(
+                context,
+                horizontal: 7,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.accentAmber.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: AppColors.buttonGoldMid.withValues(alpha: 0.7),
+                  width: 0.9,
+                ),
+              ),
+              child: AppText(
+                text: 'Hint: ${monster.hintText}',
+                fontSize: ResponsiveUtils.fontSize(context, 8.5),
+                color: AppColors.buttonGoldLight,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+          SizedBox(height: ResponsiveUtils.height(context, 5)),
           for (int i = 0; i < options.length; i++) ...[
             if (i > 0) SizedBox(height: buttonGap),
             _optionButton(context, i, options[i]),
@@ -311,17 +394,22 @@ class _WordOptionsBar extends StatelessWidget {
   Widget _optionButton(BuildContext context, int index, String text) {
     final isPicked = selectedOptionIndex == index;
     List<Color>? bgColors;
+    List<Color>? borderColors;
     if (isPicked && lastAnswerCorrect != null) {
       bgColors = lastAnswerCorrect!
           ? const [AppColors.success, AppColors.backgroundDark]
           : const [AppColors.error, AppColors.backgroundDark];
+      borderColors = lastAnswerCorrect!
+          ? const [AppColors.success, AppColors.buttonGoldLight]
+          : const [AppColors.error, AppColors.buttonGoldLight];
     }
 
     return AppPaintedButton(
-      height: ResponsiveUtils.height(context, 32),
+      height: ResponsiveUtils.height(context, 31),
       cornerLength: ResponsiveUtils.scale(context, 8),
-      borderWidth: ResponsiveUtils.scale(context, 1.8),
+      borderWidth: 1.8,
       backgroundColors: bgColors,
+      borderColors: borderColors,
       padding: ResponsiveUtils.paddingSymmetric(context, horizontal: 8),
       onPressed:
           selectedOptionIndex == null ? () => onOptionSelected(index) : null,

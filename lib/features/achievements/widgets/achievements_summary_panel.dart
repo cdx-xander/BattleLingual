@@ -9,6 +9,7 @@ class AchievementsSummaryPanel extends StatelessWidget {
   final int completedCount;
   final int totalCount;
   final int claimableCount;
+  final bool allClaimed;
   final VoidCallback? onClaimAllPressed;
 
   const AchievementsSummaryPanel({
@@ -16,6 +17,7 @@ class AchievementsSummaryPanel extends StatelessWidget {
     required this.completedCount,
     required this.totalCount,
     required this.claimableCount,
+    this.allClaimed = false,
     required this.onClaimAllPressed,
   });
 
@@ -119,7 +121,7 @@ class AchievementsSummaryPanel extends StatelessWidget {
               child: AppText(
                 text: claimableCount > 0
                     ? 'CLAIM ALL ($claimableCount)'
-                    : 'ALL REWARDS CLAIMED',
+                    : (allClaimed ? 'ALL REWARDS CLAIMED' : '0 READY TO CLAIM'),
                 fontSize: ResponsiveUtils.fontSize(context, 10.5),
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,

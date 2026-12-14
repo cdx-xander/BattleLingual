@@ -1,50 +1,56 @@
 import 'package:flutter/material.dart';
 
+/// Polished Medieval Fantasy RPG palette: royal twilight stone, aged bronze/gold
+/// trim, warm parchment ink, emerald moss, and arcane cyan accents.
 class AppColors {
   AppColors._();
 
-  // Backgrounds
-  static const Color backgroundDark = Color(0xFF1B1030);
-  static const Color backgroundMid = Color(0xFF3B2A7A);
+  // Royal twilight stone & iron backgrounds
+  static const Color backgroundDark = Color(0xFF120D22);
+  static const Color backgroundMid = Color(0xFF231942);
+  static const Color surfaceSlate = Color(0xFF2C2052);
+  static const Color surfaceGlass = Color(0xE6181130);
 
-  // Brand
-  static const Color primaryBlue = Color(0xFF2F5FC4);
-  static const Color primaryBlueLight = Color(0xFF4A8FE8);
-  static const Color accentGold = Color(0xFFF2B531);
-  static const Color accentAmber = Color(0xFFE5791E);
+  // Brand & medieval accents
+  static const Color primaryBlue = Color(0xFF2B4C8C);
+  static const Color primaryBlueLight = Color(0xFF4C80D6);
+  static const Color accentGold = Color(0xFFF0BE4B);
+  static const Color accentAmber = Color(0xFFDD7B28);
 
-  // Highlights
-  static const Color highlightCyan = Color(0xFF5CC8FF);
-  static const Color highlightMagenta = Color(0xFFC2468F);
+  // Arcane & status highlights
+  static const Color highlightCyan = Color(0xFF56CCF2);
+  static const Color highlightMagenta = Color(0xFFBD589B);
 
-  // Status
-  static const Color error = Color(0xFFD92E3A);
-  static const Color success = Color(0xFF4E7A3A);
+  static const Color error = Color(0xFFD63846);
+  static const Color success = Color(0xFF4C9A52);
 
-  // Parchment
-  static const Color surfaceParchment = Color(0xFFF1DDB0);
-  static const Color surfaceBorder = Color(0xFF8A5A2B);
-  static const Color textOnParchment = Color(0xFF4A2E12);
+  // Warm parchment & oak ink
+  static const Color surfaceParchment = Color(0xFFF3E2B8);
+  static const Color surfaceBorder = Color(0xFF7B4F24);
+  static const Color textOnParchment = Color(0xFF3E240D);
 
-  // Base text
-  static const Color textPrimary = Color(0xFFFFFFFF);
+  // Typography
+  static const Color textPrimary = Color(0xFFFDF8EE);
+  static const Color textMuted = Color(0xFFC5BDD6);
 
-  // Button colors
-  static const Color buttonBlueLight = Color(0xFF164B91);
-  static const Color buttonBlueMid = Color(0xFF08285D);
-  static const Color buttonBlueDark = Color(0xFF020E2C);
+  // Carved stone-slate & sapphire plaque fills
+  static const Color buttonBlueLight = Color(0xFF253A6E);
+  static const Color buttonBlueMid = Color(0xFF17244A);
+  static const Color buttonBlueDark = Color(0xFF0D142B);
 
-  static const Color buttonCyan = Color(0xFF00B4D8);
+  static const Color buttonCyan = Color(0xFF1FA2C4);
 
-  static const Color buttonGoldDark = Color(0xFFB87315);
-  static const Color buttonGoldMid = Color(0xFFCC9301);
-  static const Color buttonGold = Color(0xFFFFB703);
-  static const Color buttonGoldLight = Color(0xFFFFED8A);
+  // Burnished brass & gold trim stops
+  static const Color buttonGoldDark = Color(0xFF8E5B1A);
+  static const Color buttonGoldMid = Color(0xFFC98B2B);
+  static const Color buttonGold = Color(0xFFF2BE46);
+  static const Color buttonGoldLight = Color(0xFFFFE796);
 
-  static const Color statsBg = Color(0xFF4D4C4C);
-  
+  static const Color statsBg = Color(0xFF2A2438);
+  static const Color buttonShadow = Color(0xA606040D);
 
-  static const Color buttonShadow = Color(0xA6000000);
+  static const Color borderSubtle = Color(0x809E7232);
+  static const Color borderGlow = Color(0xCCF2BE46);
 
   static const List<Color> paintedBorderColor = [
     AppColors.buttonGoldDark,

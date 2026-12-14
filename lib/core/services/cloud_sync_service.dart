@@ -514,18 +514,21 @@ class CloudSyncService {
       level: _asInt(doc['level'], localProfile.level).clamp(1, 999),
       equippedHeroId:
           (doc['equippedHeroId'] as String?) ?? localProfile.equippedHeroId,
-      onboardingClaimed:
-          (doc['onboardingClaimed'] as bool?) ?? localProfile.onboardingClaimed,
-      tutorialCompleted:
-          (doc['tutorialCompleted'] as bool?) ?? localProfile.tutorialCompleted,
-      termsAccepted:
-          (doc['termsAccepted'] as bool?) ?? localProfile.termsAccepted,
+      onboardingClaimed: _asBool(
+        doc['onboardingClaimed'],
+        localProfile.onboardingClaimed,
+      ),
+      tutorialCompleted: _asBool(
+        doc['tutorialCompleted'],
+        localProfile.tutorialCompleted,
+      ),
+      termsAccepted: _asBool(doc['termsAccepted'], localProfile.termsAccepted),
       termsAcceptedAt: DateTime.tryParse(
                 (doc['termsAcceptedAt'] as String?) ?? '',
               )?.toUtc() ??
           localProfile.termsAcceptedAt,
       autoSyncEnabled:
-          (doc['autoSyncEnabled'] as bool?) ?? localProfile.autoSyncEnabled,
+          _asBool(doc['autoSyncEnabled'], localProfile.autoSyncEnabled),
       activeDeviceId: localProfile.activeDeviceId,
       activeSessionToken: localProfile.activeSessionToken,
       lastBackupAt: DateTime.tryParse(
@@ -547,15 +550,14 @@ class CloudSyncService {
       updatedAt: cloudUpdated,
     );
 
-    final rawHeroes = (doc['heroes'] as Map?)?.cast<String, dynamic>() ?? {};
+    final rawHeroes = _asMap(doc['heroes']);
     final heroes = localFallback.heroes.map((localHero) {
-      final entry =
-          (rawHeroes[localHero.heroId] as Map?)?.cast<String, dynamic>();
-      if (entry == null) return localHero;
+      final entry = _asMap(rawHeroes[localHero.heroId]);
+      if (entry.isEmpty) return localHero;
       return HeroProgressRecord(
         uid: uid,
         heroId: localHero.heroId,
-        isUnlocked: (entry['isUnlocked'] as bool?) ?? localHero.isUnlocked,
+        isUnlocked: _asBool(entry['isUnlocked'], localHero.isUnlocked),
         level: _asInt(entry['level'], localHero.level).clamp(1, 10),
         updatedAt: DateTime.tryParse(
                   (entry['updatedAt'] as String?) ?? '',
@@ -564,18 +566,16 @@ class CloudSyncService {
       );
     }).toList();
 
-    final rawAch =
-        (doc['achievements'] as Map?)?.cast<String, dynamic>() ?? {};
+    final rawAch = _asMap(doc['achievements']);
     final achievements = localFallback.achievements.map((localAch) {
-      final entry =
-          (rawAch[localAch.achievementId] as Map?)?.cast<String, dynamic>();
-      if (entry == null) return localAch;
+      final entry = _asMap(rawAch[localAch.achievementId]);
+      if (entry.isEmpty) return localAch;
       return AchievementProgressRecord(
         uid: uid,
         achievementId: localAch.achievementId,
         currentProgress:
             _asInt(entry['currentProgress'], localAch.currentProgress),
-        isClaimed: (entry['isClaimed'] as bool?) ?? localAch.isClaimed,
+        isClaimed: _asBool(entry['isClaimed'], localAch.isClaimed),
         updatedAt: DateTime.tryParse(
                   (entry['updatedAt'] as String?) ?? '',
                 )?.toUtc() ??
@@ -596,7 +596,7 @@ class CloudSyncService {
           topicId: (m['topicId'] as String?) ?? '',
           topicLabel: (m['topicLabel'] as String?) ?? 'Vocabulary',
           heroId: (m['heroId'] as String?) ?? 'aldric',
-          isVictory: (m['isVictory'] as bool?) ?? false,
+          isVictory: _asBool(m['isVictory'], false),
           monstersDefeated: _asInt(m['monstersDefeated'], 0),
           totalMonsters: _asInt(m['totalMonsters'], 5),
           correctAnswers: _asInt(m['correctAnswers'], 0),
@@ -771,5 +771,21 @@ class CloudSyncService {
     if (value is int) return value;
     if (value is num) return value.toInt();
     return fallback;
+  }
+
+  bool _asBool(dynamic value, bool fallback) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final lower = value.toLowerCase().trim();
+      if (lower == 'true' || lower == '1') return true;
+      if (lower == 'false' || lower == '0') return false;
+    }
+    return fallback;
+  }
+
+  Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map) return value.cast<String, dynamic>();
+    return const {};
   }
 }

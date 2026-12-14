@@ -1,358 +1,585 @@
-import 'package:battlelingual/app/routes/app_routes.dart';
+import 'dart:async';
+import 'dart:math';
+
 import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
-import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
+import 'package:battlelingual/features/tutorial/controller/tutorial_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
-/// Shows a beginner-friendly, simple-English walkthrough of how to use
-/// BattleLingual and how to learn Spanish step by step.
-Future<void> showInteractiveTutorialModal(
-  BuildContext context, {
-  bool markCompletedOnClose = true,
-}) {
-  return showDialog<void>(
-    context: context,
-    barrierDismissible: !markCompletedOnClose,
-    builder: (_) => _InteractiveTutorialModal(
-      markCompletedOnClose: markCompletedOnClose,
-    ),
-  );
-}
-
-class _TutorialStepData {
+/// Describes a live UI target and coaching message for one step of [GuidedTourLayer].
+class TourTargetSpec {
+  final TutorialTourStep step;
+  final GlobalKey targetKey;
   final IconData icon;
-  final Color accent;
+  final Color accentColor;
   final String title;
-  final String subtitle;
-  final List<String> points;
-  final String tip;
+  final String message;
+  final String? tapPrompt;
+  final String? nextButtonLabel;
+  final VoidCallback? onNextPressed;
+  final bool blockOutsideTaps;
+  final double holePadding;
 
-  const _TutorialStepData({
+  const TourTargetSpec({
+    required this.step,
+    required this.targetKey,
     required this.icon,
-    required this.accent,
+    this.accentColor = AppColors.accentGold,
     required this.title,
-    required this.subtitle,
-    required this.points,
-    required this.tip,
+    required this.message,
+    this.tapPrompt,
+    this.nextButtonLabel,
+    this.onNextPressed,
+    this.blockOutsideTaps = true,
+    this.holePadding = 8.0,
   });
 }
 
-const List<_TutorialStepData> _steps = [
-  _TutorialStepData(
-    icon: Icons.school_rounded,
-    accent: AppColors.accentGold,
-    title: 'Welcome! How to Learn Spanish Here',
-    subtitle: 'Three simple steps anyone can follow — even if you are brand new!',
-    points: [
-      '1. Study First: Open the Library to see new Spanish words and listen to how they sound.',
-      '2. Play & Practice: Enter a battle stage and match the Spanish word above each monster to the right English meaning.',
-      '3. Review Missed Words: Any word you miss comes back in later battles so you remember it for good!',
-    ],
-    tip: 'Tip: Just 5 to 10 minutes a day helps you remember dozens of new words.',
-  ),
-  _TutorialStepData(
-    icon: Icons.home_rounded,
-    accent: AppColors.highlightCyan,
-    title: 'Getting Around the Lobby',
-    subtitle: 'What every button on your main screen does:',
-    points: [
-      'Library (Bottom Left): Your Spanish study book with pronunciation guides and sample sentences.',
-      'Upgrade (Bottom Center): Spend Coins earned from battles to make your hero stronger.',
-      'Play (Bottom Right): Pick a topic (like Greetings or Numbers) and start a monster battle!',
-      'Shop & Achievements (Right Side): Unlock heroes Raven & Ryo with Gems, and claim bonus rewards.',
-      'Top-Left Profile: Tap your picture anytime to change your name/photo, back up progress, or view battle reports.',
-    ],
-    tip: 'Tip: Only Aldric starts unlocked — win battles and claim achievements to earn Gems for Raven and Ryo!',
-  ),
-  _TutorialStepData(
-    icon: Icons.record_voice_over_rounded,
-    accent: Color(0xFF9DF2A8),
-    title: 'Step 1: Study Words in the Library',
-    subtitle: 'Do not worry if you know zero Spanish yet!',
-    points: [
-      'Tap Library in the Lobby and choose an easy topic like Greetings (Hola = Hello).',
-      'Read the easy sound guide (like OH-lah) and sample sentence for each word.',
-      'Tap Listen (Normal or Slow) to hear how the Spanish word is spoken clearly.',
-    ],
-    tip: 'Tip: Turn on Slow speed when hearing a new word for the first time.',
-  ),
-  _TutorialStepData(
-    icon: Icons.sports_esports_rounded,
-    accent: AppColors.accentAmber,
-    title: 'Step 2: How to Battle Monsters',
-    subtitle: 'Walking and answering questions on the adventure map:',
-    points: [
-      'Slide the round joystick on the bottom-left (or use arrow keys) to walk along the road.',
-      'Walk close to a monster to start a word challenge — pick the right English translation from 4 choices.',
-      'Need to hear it again? Tap the small Speaker icon right next to the Spanish word above the monster!',
-      'Correct answers unleash a hero attack! Wrong answers keep the same question so you can try again.',
-    ],
-    tip: 'Tip: Defeat every monster on the road and step onto the glowing FINISH circle to win!',
-  ),
-  _TutorialStepData(
-    icon: Icons.cloud_done_rounded,
-    accent: AppColors.buttonGoldLight,
-    title: 'Play Offline & Save Online Safely',
-    subtitle: 'Keep learning anywhere — at school, on a bus, or at home!',
-    points: [
-      'Offline Ready: Once lessons finish downloading after sign-in, you can study and battle even without Wi-Fi.',
-      'Automatic Cloud Save: Whenever internet returns, new teacher-added words update automatically and your progress backs up to your Google account.',
-      'Real-Time Achievements: Every word solved and monster defeated moves your achievement bars forward automatically.',
-    ],
-    tip: 'You are ready! Tap "Open Study Library" below or "Start Playing!" to begin.',
-  ),
-];
+/// Overlay host that spotlights a real UI target on the current screen, passes pointer
+/// taps through inside the glowing spotlight, blocks accidental taps outside, and shows
+/// a compact non-overlapping coaching plaque with Skip / Next actions.
+class GuidedTourLayer extends StatefulWidget {
+  final List<TourTargetSpec> targets;
 
-class _InteractiveTutorialModal extends StatefulWidget {
-  final bool markCompletedOnClose;
-
-  const _InteractiveTutorialModal({required this.markCompletedOnClose});
+  const GuidedTourLayer({
+    super.key,
+    required this.targets,
+  });
 
   @override
-  State<_InteractiveTutorialModal> createState() =>
-      _InteractiveTutorialModalState();
+  State<GuidedTourLayer> createState() => _GuidedTourLayerState();
 }
 
-class _InteractiveTutorialModalState extends State<_InteractiveTutorialModal> {
-  int _pageIndex = 0;
+class _GuidedTourLayerState extends State<GuidedTourLayer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseCtrl;
+  Rect? _targetRect;
+  TutorialTourStep? _lastMeasuredStep;
+  Size? _lastViewportSize;
 
-  Future<void> _finish({bool openLibrary = false}) async {
-    if (widget.markCompletedOnClose) {
-      await GameStateService.instance.markTutorialCompleted();
-    }
+  @override
+  void initState() {
+    super.initState();
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+    TutorialController.instance.addListener(_onTourUpdated);
+    _scheduleMeasure();
+  }
+
+  @override
+  void didUpdateWidget(covariant GuidedTourLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _scheduleMeasure();
+  }
+
+  @override
+  void dispose() {
+    TutorialController.instance.removeListener(_onTourUpdated);
+    _pulseCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onTourUpdated() {
     if (!mounted) return;
-    Navigator.of(context).pop();
-    if (openLibrary) {
-      Navigator.of(context).pushNamed(AppRoutes.library);
+    setState(() {
+      _targetRect = null;
+      _lastMeasuredStep = null;
+    });
+    _scheduleMeasure();
+  }
+
+  void _scheduleMeasure() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _measureActiveTarget();
+    });
+  }
+
+  TourTargetSpec? _activeSpec() {
+    final step = TutorialController.instance.currentStep;
+    if (step == null) return null;
+    for (final t in widget.targets) {
+      if (t.step == step) return t;
+    }
+    return null;
+  }
+
+  void _measureActiveTarget() {
+    final spec = _activeSpec();
+    if (spec == null) {
+      if (_targetRect != null) {
+        setState(() {
+          _targetRect = null;
+          _lastMeasuredStep = null;
+        });
+      }
+      return;
+    }
+
+    final layerBox = context.findRenderObject() as RenderBox?;
+    final targetContext = spec.targetKey.currentContext;
+    final targetBox = targetContext?.findRenderObject() as RenderBox?;
+
+    if (layerBox == null ||
+        !layerBox.hasSize ||
+        targetBox == null ||
+        !targetBox.attached ||
+        !targetBox.hasSize) {
+      // Retry on the next frame while async lists/maps finish laying out.
+      Future<void>.delayed(const Duration(milliseconds: 60), () {
+        if (mounted) _scheduleMeasure();
+      });
+      return;
+    }
+
+    final topLeft = targetBox.localToGlobal(Offset.zero, ancestor: layerBox);
+    final raw = topLeft & targetBox.size;
+    final pad = spec.holePadding;
+    final screen = layerBox.size;
+    final nextRect = Rect.fromLTRB(
+      max(4.0, raw.left - pad),
+      max(4.0, raw.top - pad),
+      min(screen.width - 4.0, raw.right + pad),
+      min(screen.height - 4.0, raw.bottom + pad),
+    );
+
+    if (_targetRect != nextRect ||
+        _lastMeasuredStep != spec.step ||
+        _lastViewportSize != screen) {
+      setState(() {
+        _targetRect = nextRect;
+        _lastMeasuredStep = spec.step;
+        _lastViewportSize = screen;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final step = _steps[_pageIndex];
-    final isLast = _pageIndex == _steps.length - 1;
-    final screenH = MediaQuery.sizeOf(context).height;
+    return ListenableBuilder(
+      listenable: TutorialController.instance,
+      builder: (context, _) {
+        final tour = TutorialController.instance;
+        final spec = _activeSpec();
+        if (!tour.isActive || spec == null) {
+          return const SizedBox.shrink();
+        }
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: ResponsiveUtils.paddingSymmetric(
-        context,
-        horizontal: 28,
-        vertical: 14,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: ResponsiveUtils.width(context, 580),
-          maxHeight: (screenH - 28).clamp(240.0, 440.0),
-        ),
-        child: AppPaintedPanel(
-          padding: ResponsiveUtils.paddingAll(context, 16),
-          borderWidth: 3.5,
-          cornerLength: 16,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        if (_lastMeasuredStep != spec.step) {
+          _scheduleMeasure();
+        }
+
+        final screenSize = MediaQuery.sizeOf(context);
+        final hole = _targetRect;
+
+        final cardW = min(
+          ResponsiveUtils.width(context, 310),
+          screenSize.width - 28,
+        ).clamp(220.0, 360.0);
+        final cardMaxH = min(
+          ResponsiveUtils.height(context, 178),
+          screenSize.height - 28,
+        ).clamp(130.0, 210.0);
+
+        final cardOffset = _pickTooltipPosition(
+          screen: screenSize,
+          hole: hole,
+          cardWidth: cardW,
+          cardHeight: cardMaxH,
+        );
+
+        return Positioned.fill(
+          child: Stack(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: step.accent.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: step.accent, width: 1.5),
-                    ),
-                    child: Icon(step.icon, color: step.accent, size: 22),
-                  ),
-                  SizedBox(width: ResponsiveUtils.width(context, 10)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppText(
-                          text: step.title,
-                          fontSize: ResponsiveUtils.fontSize(context, 15.5),
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.accentGold,
-                        ),
-                        AppText(
-                          text: step.subtitle,
-                          fontSize: ResponsiveUtils.fontSize(context, 10.5),
-                          color: Colors.white70,
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => _finish(),
-                    child: AppText(
-                      text: 'Skip',
-                      fontSize: ResponsiveUtils.fontSize(context, 11),
-                      color: Colors.white70,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              Divider(
-                color: AppColors.accentGold.withValues(alpha: 0.35),
-                height: 14,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final point in step.points)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 7),
-                          padding: ResponsiveUtils.paddingSymmetric(
-                            context,
-                            horizontal: 10,
-                            vertical: 7,
+              // Dimmed spotlight layer that passes pointer hits ONLY inside `hole`.
+              Positioned.fill(
+                child: _SpotlightHitBlocker(
+                  passThroughRect: hole,
+                  blockOutside: spec.blockOutsideTaps,
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _pulseCtrl,
+                      builder: (context, _) {
+                        return CustomPaint(
+                          painter: _SpotlightScrimPainter(
+                            holeRect: hole,
+                            pulse: _pulseCtrl.value,
+                            accentColor: spec.accentColor,
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.28),
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(color: Colors.white12),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+
+              // Pulsing "TAP HERE" pill adjacent to interactive spotlight targets.
+              if (hole != null && spec.tapPrompt != null)
+                _buildTapCallout(
+                  context,
+                  screenSize: screenSize,
+                  hole: hole,
+                  prompt: spec.tapPrompt!,
+                ),
+
+              // Compact medieval coach card placed cleanly away from the highlighted control.
+              Positioned(
+                left: cardOffset.dx,
+                top: cardOffset.dy,
+                width: cardW,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: cardMaxH),
+                  child: AppPaintedPanel(
+                    key: const ValueKey('tour_coach_panel'),
+                    cornerLength: ResponsiveUtils.scale(context, 13),
+                    borderWidth: 2.8,
+                    padding: ResponsiveUtils.paddingSymmetric(
+                      context,
+                      horizontal: 13,
+                      vertical: 10,
+                    ),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
                             children: [
-                              Icon(
-                                Icons.check_circle_rounded,
-                                size: 15,
-                                color: step.accent,
+                              Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color:
+                                      spec.accentColor.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(7),
+                                  border: Border.all(
+                                    color: spec.accentColor,
+                                    width: 1.3,
+                                  ),
+                                ),
+                                child: Icon(
+                                  spec.icon,
+                                  color: spec.accentColor,
+                                  size: ResponsiveUtils.scale(context, 15),
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: AppText(
-                                  text: point,
-                                  fontSize:
-                                      ResponsiveUtils.fontSize(context, 11.2),
-                                  color: Colors.white.withValues(alpha: 0.95),
-                                  height: 1.28,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    AppText(
+                                      text:
+                                          'GUIDE • STEP ${tour.stepNumber}/${tour.totalSteps}',
+                                      fontSize:
+                                          ResponsiveUtils.fontSize(context, 8.5),
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.9,
+                                      color: AppColors.highlightCyan,
+                                    ),
+                                    AppText(
+                                      text: spec.title,
+                                      fontSize: ResponsiveUtils.fontSize(
+                                          context, 12.5),
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.accentGold,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              InkWell(
+                                key: const ValueKey('tour_skip_button'),
+                                onTap: () => unawaited(tour.skipOrFinishTour()),
+                                borderRadius: BorderRadius.circular(6),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 3,
+                                  ),
+                                  child: AppText(
+                                    text: 'Skip',
+                                    fontSize:
+                                        ResponsiveUtils.fontSize(context, 10.5),
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textMuted,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: ResponsiveUtils.paddingSymmetric(
-                          context,
-                          horizontal: 10,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentGold.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(
-                            color: AppColors.accentGold.withValues(alpha: 0.6),
+                          SizedBox(height: ResponsiveUtils.height(context, 6)),
+                          AppText(
+                            text: spec.message,
+                            fontSize: ResponsiveUtils.fontSize(context, 10.8),
+                            color: AppColors.textPrimary,
+                            height: 1.3,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.lightbulb_rounded,
-                              size: 16,
-                              color: AppColors.buttonGoldLight,
-                            ),
-                            const SizedBox(width: 7),
-                            Expanded(
-                              child: AppText(
-                                text: step.tip,
-                                fontSize:
-                                    ResponsiveUtils.fontSize(context, 10.6),
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.buttonGoldLight,
+                          if (spec.nextButtonLabel != null &&
+                              spec.onNextPressed != null) ...[
+                            SizedBox(height: ResponsiveUtils.height(context, 8)),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: AppPaintedButton(
+                                key: const ValueKey('tour_next_button'),
+                                height: ResponsiveUtils.height(context, 31),
+                                cornerLength: ResponsiveUtils.scale(context, 8),
+                                borderWidth: 2.0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 2,
+                                ),
+                                backgroundColors:
+                                    AppColors.paintedGoldBackgroundColor,
+                                onPressed: spec.onNextPressed,
+                                child: AppText(
+                                  text: spec.nextButtonLabel!,
+                                  fontSize:
+                                      ResponsiveUtils.fontSize(context, 11),
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textOnParchment,
+                                ),
                               ),
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-              SizedBox(height: ResponsiveUtils.height(context, 10)),
-              Row(
-                children: [
-                  Row(
-                    children: List.generate(_steps.length, (i) {
-                      final active = i == _pageIndex;
-                      return Container(
-                        width: active ? 18 : 7,
-                        height: 7,
-                        margin: const EdgeInsets.only(right: 5),
-                        decoration: BoxDecoration(
-                          color:
-                              active ? AppColors.accentGold : Colors.white24,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      );
-                    }),
-                  ),
-                  const Spacer(),
-                  if (_pageIndex > 0) ...[
-                    AppPaintedButton(
-                      height: ResponsiveUtils.height(context, 36),
-                      width: ResponsiveUtils.width(context, 86),
-                      onPressed: () => setState(() => _pageIndex--),
-                      child: AppText(
-                        text: 'Back',
-                        fontSize: ResponsiveUtils.fontSize(context, 11.5),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(width: ResponsiveUtils.width(context, 8)),
-                  ],
-                  if (!isLast)
-                    AppPaintedButton(
-                      height: ResponsiveUtils.height(context, 36),
-                      width: ResponsiveUtils.width(context, 110),
-                      backgroundColors: AppColors.paintedGoldBackgroundColor,
-                      onPressed: () => setState(() => _pageIndex++),
-                      child: AppText(
-                        text: 'Next (${_pageIndex + 1}/${_steps.length})',
-                        fontSize: ResponsiveUtils.fontSize(context, 11.5),
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textOnParchment,
-                      ),
-                    )
-                  else ...[
-                    AppPaintedButton(
-                      height: ResponsiveUtils.height(context, 36),
-                      width: ResponsiveUtils.width(context, 150),
-                      onPressed: () => _finish(openLibrary: true),
-                      child: AppText(
-                        text: 'Open Study Library',
-                        fontSize: ResponsiveUtils.fontSize(context, 11),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(width: ResponsiveUtils.width(context, 8)),
-                    AppPaintedButton(
-                      height: ResponsiveUtils.height(context, 36),
-                      width: ResponsiveUtils.width(context, 125),
-                      backgroundColors: AppColors.paintedGoldBackgroundColor,
-                      onPressed: () => _finish(),
-                      child: AppText(
-                        text: 'Start Playing!',
-                        fontSize: ResponsiveUtils.fontSize(context, 11.5),
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textOnParchment,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
             ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTapCallout(
+    BuildContext context, {
+    required Size screenSize,
+    required Rect hole,
+    required String prompt,
+  }) {
+    final showAbove = hole.top > 44;
+    final badgeY = showAbove
+        ? (hole.top - 28).clamp(8.0, screenSize.height - 32.0)
+        : (hole.bottom + 6).clamp(8.0, screenSize.height - 32.0);
+    final badgeX = (hole.center.dx - 70).clamp(8.0, screenSize.width - 154.0);
+
+    return Positioned(
+      left: badgeX,
+      top: badgeY,
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _pulseCtrl,
+          builder: (context, child) {
+            final dy = sin(_pulseCtrl.value * pi) * (showAbove ? -3.0 : 3.0);
+            return Transform.translate(offset: Offset(0, dy), child: child);
+          },
+          child: AppPaintedPanel(
+            cornerLength: 7,
+            borderWidth: 1.6,
+            backgroundColors: AppColors.paintedGoldBackgroundColor,
+            shadowBlur: 8,
+            shadowOffset: const Offset(0, 2),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  showAbove
+                      ? Icons.arrow_downward_rounded
+                      : Icons.arrow_upward_rounded,
+                  size: 13,
+                  color: AppColors.textOnParchment,
+                ),
+                const SizedBox(width: 4),
+                AppText(
+                  text: prompt,
+                  fontSize: ResponsiveUtils.fontSize(context, 9.5),
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textOnParchment,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  Offset _pickTooltipPosition({
+    required Size screen,
+    required Rect? hole,
+    required double cardWidth,
+    required double cardHeight,
+  }) {
+    final center = Offset(
+      (screen.width - cardWidth) / 2,
+      (screen.height - cardHeight) / 2,
+    );
+    if (hole == null) return center;
+
+    // Candidate non-overlapping anchors prioritized opposite the spotlight hole.
+    final bool holeOnLeft = hole.center.dx < screen.width * 0.5;
+    final bool holeOnTop = hole.center.dy < screen.height * 0.5;
+
+    final double rightX = (screen.width - cardWidth - 18).clamp(14.0, screen.width);
+    final double leftX = 18.0;
+    final double bottomY =
+        (screen.height - cardHeight - 16).clamp(14.0, screen.height - 40);
+    final double topY = 18.0;
+
+    final candidates = <Offset>[
+      Offset(holeOnLeft ? rightX : leftX, holeOnTop ? bottomY : topY),
+      Offset(holeOnLeft ? rightX : leftX, center.dy),
+      Offset(center.dx, holeOnTop ? bottomY : topY),
+      Offset(hole.right + 16, center.dy),
+      Offset(hole.left - cardWidth - 16, center.dy),
+    ];
+
+    for (final c in candidates) {
+      final double x = c.dx
+          .clamp(12.0, max(12.0, screen.width - cardWidth - 12.0))
+          .toDouble();
+      final double y = c.dy
+          .clamp(12.0, max(12.0, screen.height - cardHeight - 12.0))
+          .toDouble();
+      final rect = Rect.fromLTWH(x, y, cardWidth, cardHeight);
+      if (!rect.overlaps(hole.inflate(6))) {
+        return Offset(x, y);
+      }
+    }
+
+    return Offset(
+      center.dx
+          .clamp(12.0, max(12.0, screen.width - cardWidth - 12.0))
+          .toDouble(),
+      center.dy
+          .clamp(12.0, max(12.0, screen.height - cardHeight - 12.0))
+          .toDouble(),
+    );
+  }
+}
+
+/// Blocks pointer hits outside [passThroughRect] so guided steps force or protect taps
+/// on the spotlighted widget without letting stray background taps fire.
+class _SpotlightHitBlocker extends SingleChildRenderObjectWidget {
+  final Rect? passThroughRect;
+  final bool blockOutside;
+
+  const _SpotlightHitBlocker({
+    required this.passThroughRect,
+    required this.blockOutside,
+    required super.child,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderSpotlightHitBlocker(
+      passThroughRect: passThroughRect,
+      blockOutside: blockOutside,
+    );
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSpotlightHitBlocker renderObject,
+  ) {
+    renderObject
+      ..passThroughRect = passThroughRect
+      ..blockOutside = blockOutside;
+  }
+}
+
+class _RenderSpotlightHitBlocker extends RenderProxyBox {
+  Rect? passThroughRect;
+  bool blockOutside;
+
+  _RenderSpotlightHitBlocker({
+    required this.passThroughRect,
+    required this.blockOutside,
+  });
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    final hole = passThroughRect;
+    if (!blockOutside || (hole != null && hole.contains(position))) {
+      // Allow pointer events inside the cutout (or when non-blocking) to reach underlying UI.
+      return false;
+    }
+    result.add(BoxHitTestEntry(this, position));
+    return true;
+  }
+}
+
+class _SpotlightScrimPainter extends CustomPainter {
+  final Rect? holeRect;
+  final double pulse;
+  final Color accentColor;
+
+  const _SpotlightScrimPainter({
+    required this.holeRect,
+    required this.pulse,
+    required this.accentColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fullPath = Path()..addRect(Offset.zero & size);
+    final hole = holeRect;
+
+    if (hole == null) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = const Color(0xB807050E),
+      );
+      return;
+    }
+
+    final rrect = RRect.fromRectAndRadius(hole, const Radius.circular(12));
+    final holePath = Path()..addRRect(rrect);
+    final combined = Path.combine(PathOperation.difference, fullPath, holePath);
+
+    canvas.drawPath(
+      combined,
+      Paint()..color = const Color(0xBD07050E),
+    );
+
+    // Outer pulsing gold halo + crisp medieval border around the spotlight target
+    final haloRRect = rrect.inflate(2.0 + pulse * 3.5);
+    canvas.drawRRect(
+      haloRRect,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.42 - pulse * 0.16)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2,
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..color = AppColors.buttonGoldLight
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+  }
+
+  @override
+  bool? hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(covariant _SpotlightScrimPainter oldDelegate) {
+    return holeRect != oldDelegate.holeRect ||
+        pulse != oldDelegate.pulse ||
+        accentColor != oldDelegate.accentColor;
   }
 }

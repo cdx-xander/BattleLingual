@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 /// Wraps [FlutterTts] to provide Spanish pronunciation playback for Library items.
 class LibraryTtsService {
   final FlutterTts _flutterTts = FlutterTts();
   bool _initialized = false;
+  bool _stoppingForNewSpeech = false;
 
   VoidCallback? onStart;
   VoidCallback? onComplete;
@@ -12,7 +14,6 @@ class LibraryTtsService {
 
   Future<void> _ensureInitialized() async {
     if (_initialized) return;
-    _initialized = true;
 
     try {
       await _flutterTts.awaitSpeakCompletion(true);
@@ -32,15 +33,20 @@ class LibraryTtsService {
         onStart?.call();
       });
       _flutterTts.setCompletionHandler(() {
+        if (_stoppingForNewSpeech) return;
         onComplete?.call();
       });
       _flutterTts.setCancelHandler(() {
+        if (_stoppingForNewSpeech) return;
         onComplete?.call();
       });
       _flutterTts.setErrorHandler((message) {
         onError?.call(message.toString());
-        onComplete?.call();
+        if (!_stoppingForNewSpeech) onComplete?.call();
       });
+      _initialized = true;
+    } on MissingPluginException {
+      // Ignore missing platform TTS plugin in headless tests.
     } catch (error) {
       onError?.call(error.toString());
     }
@@ -53,11 +59,17 @@ class LibraryTtsService {
 
     try {
       await _ensureInitialized();
+      _stoppingForNewSpeech = true;
       await _flutterTts.stop();
+      _stoppingForNewSpeech = false;
       await _flutterTts.setSpeechRate(slow ? 0.32 : 0.48);
       onStart?.call();
       await _flutterTts.speak(trimmed);
+    } on MissingPluginException {
+      _stoppingForNewSpeech = false;
+      onComplete?.call();
     } catch (error) {
+      _stoppingForNewSpeech = false;
       onError?.call(error.toString());
       onComplete?.call();
     }

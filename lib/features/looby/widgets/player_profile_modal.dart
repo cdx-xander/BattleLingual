@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:battlelingual/app/routes/app_routes.dart';
@@ -8,9 +7,9 @@ import 'package:battlelingual/core/components/app_text.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/models/player_data_models.dart';
-import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/authentication/widgets/terms_privacy_dialog.dart';
+import 'package:battlelingual/features/looby/controller/player_profile_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -20,7 +19,7 @@ Future<void> showPlayerProfileModal(BuildContext context) {
   return showDialog<void>(
     context: context,
     barrierDismissible: true,
-    builder: (dialogContext) => const _PlayerProfileModal(),
+    builder: (_) => const _PlayerProfileModal(),
   );
 }
 
@@ -32,49 +31,18 @@ class _PlayerProfileModal extends StatefulWidget {
 }
 
 class _PlayerProfileModalState extends State<_PlayerProfileModal> {
-  final GameStateService _state = GameStateService.instance;
-  final ImagePicker _picker = ImagePicker();
-
-  int _selectedTab = 0; // 0: Profile, 1: Sync & Logs, 2: Reports, 3: Security
-  late final TextEditingController _usernameController;
-  final TextEditingController _logSearchController = TextEditingController();
-  final TextEditingController _reportSearchController = TextEditingController();
-  final TextEditingController _securityDescController = TextEditingController();
-
-  String _logFilter = 'all';
-  bool? _reportOutcomeFilter; // null = all, true = victory, false = defeat
-  String _securityCategory = 'Unauthorized Login';
-  String? _bannerMessage;
-  bool _bannerIsError = false;
-  bool _syncBusy = false;
+  late final PlayerProfileController _controller;
 
   @override
   void initState() {
     super.initState();
-    _usernameController = TextEditingController(text: _state.username);
-    _state.addListener(_onServiceChanged);
+    _controller = PlayerProfileController();
   }
 
   @override
   void dispose() {
-    _state.removeListener(_onServiceChanged);
-    _usernameController.dispose();
-    _logSearchController.dispose();
-    _reportSearchController.dispose();
-    _securityDescController.dispose();
+    _controller.dispose();
     super.dispose();
-  }
-
-  void _onServiceChanged() {
-    if (mounted) setState(() {});
-  }
-
-  void _setBanner(String message, {bool isError = false}) {
-    if (!mounted) return;
-    setState(() {
-      _bannerMessage = message;
-      _bannerIsError = isError;
-    });
   }
 
   String _formatDateTime(DateTime? dt) {
@@ -87,67 +55,6 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
     return '${local.year}-$m-$d $h:$min';
   }
 
-  Future<void> _saveUsername() async {
-    final err = await _state.updateProfile(
-      username: _usernameController.text,
-    );
-    if (err != null) {
-      _setBanner(err, isError: true);
-    } else {
-      _setBanner('Adventurer name updated to ${_state.username}.');
-    }
-  }
-
-  Future<void> _pickAvatar(ImageSource source) async {
-    try {
-      final picked = await _picker.pickImage(
-        source: source,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 78,
-      );
-      if (picked == null) return;
-      final bytes = await picked.readAsBytes();
-      final err = await _state.updateProfile(
-        avatarPath: picked.path,
-        avatarBase64: base64Encode(bytes),
-      );
-      if (err != null) {
-        _setBanner(err, isError: true);
-      } else {
-        _setBanner('Profile photo updated successfully.');
-      }
-    } catch (_) {
-      _setBanner(
-        source == ImageSource.camera
-            ? 'Camera is unavailable or permission was denied.'
-            : 'Unable to pick photo from gallery.',
-        isError: true,
-      );
-    }
-  }
-
-  Future<void> _runBackup() async {
-    if (_syncBusy) return;
-    setState(() => _syncBusy = true);
-    final res = await _state.backupNow();
-    if (!mounted) return;
-    setState(() => _syncBusy = false);
-    _setBanner(res.message, isError: !res.success);
-  }
-
-  Future<void> _runRestore() async {
-    if (_syncBusy) return;
-    setState(() => _syncBusy = true);
-    final res = await _state.restoreNow();
-    if (!mounted) return;
-    setState(() => _syncBusy = false);
-    if (res.success) {
-      _usernameController.text = _state.username;
-    }
-    _setBanner(res.message, isError: !res.success);
-  }
-
   Future<void> _confirmSignOut() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -155,7 +62,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
         backgroundColor: Colors.transparent,
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxWidth: ResponsiveUtils.width(ctx, 360),
+            maxWidth: ResponsiveUtils.width(ctx, 390),
           ),
           child: AppPaintedPanel(
             padding: ResponsiveUtils.paddingAll(ctx, 16),
@@ -164,15 +71,16 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
               children: [
                 AppText(
                   text: 'Sign Out of Account?',
-                  fontSize: ResponsiveUtils.fontSize(ctx, 15),
+                  fontSize: ResponsiveUtils.fontSize(ctx, 15.5),
                   fontWeight: FontWeight.bold,
                   color: AppColors.accentGold,
                 ),
                 SizedBox(height: ResponsiveUtils.height(ctx, 8)),
                 AppText(
                   text:
-                      'Progress stays safely saved on this phone. You can sign back in anytime.',
+                      'Your coins, gems, and progress are safely stored on this phone and synced online whenever connected. Are you sure you want to log out?',
                   fontSize: ResponsiveUtils.fontSize(ctx, 11.5),
+                  color: Colors.white.withValues(alpha: 0.9),
                   textAlign: TextAlign.center,
                 ),
                 SizedBox(height: ResponsiveUtils.height(ctx, 14)),
@@ -180,8 +88,8 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     AppPaintedButton(
-                      height: ResponsiveUtils.height(ctx, 34),
-                      width: ResponsiveUtils.width(ctx, 90),
+                      height: ResponsiveUtils.height(ctx, 36),
+                      width: ResponsiveUtils.width(ctx, 100),
                       onPressed: () => Navigator.of(ctx).pop(false),
                       child: AppText(
                         text: 'Cancel',
@@ -191,7 +99,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                     ),
                     SizedBox(width: ResponsiveUtils.width(ctx, 8)),
                     AppPaintedButton(
-                      height: ResponsiveUtils.height(ctx, 34),
+                      height: ResponsiveUtils.height(ctx, 36),
                       width: ResponsiveUtils.width(ctx, 115),
                       backgroundColors: const [
                         AppColors.error,
@@ -214,172 +122,200 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
     );
 
     if (confirmed != true || !mounted) return;
-    await _state.signOut();
+    await _controller.signOut();
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.signIn,
-      (_) => false,
-    );
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.signIn, (_) => false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final unread = _state.unreadNotificationCount;
     final screenH = MediaQuery.sizeOf(context).height;
     final viewInsetBottom = MediaQuery.viewInsetsOf(context).bottom;
-    final availableHeight = (screenH - viewInsetBottom - 16).clamp(170.0, 440.0);
+    final availableHeight = (screenH - viewInsetBottom - 16).clamp(
+      170.0,
+      440.0,
+    );
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: ResponsiveUtils.width(context, 24),
-        vertical: viewInsetBottom > 40 ? 6 : ResponsiveUtils.height(context, 14),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: ResponsiveUtils.width(context, 700),
-          maxHeight: availableHeight,
-        ),
-        child: AppPaintedPanel(
-          padding: ResponsiveUtils.paddingAll(context, viewInsetBottom > 40 ? 10 : 14),
-          borderWidth: 3.5,
-          cornerLength: 16,
-          child: Column(
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        final state = _controller.gameState;
+        final unread = state.unreadNotificationCount;
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.width(context, 24),
+            vertical: viewInsetBottom > 40
+                ? 6
+                : ResponsiveUtils.height(context, 14),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              // Header bar
-              Row(
-                children: [
-                  Icon(
-                    Icons.shield_moon_rounded,
-                    color: AppColors.accentGold,
-                    size: ResponsiveUtils.scale(context, 22),
-                  ),
-                  SizedBox(width: ResponsiveUtils.width(context, 8)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppText(
-                          text: 'Player Profile & Cloud Backup',
-                          fontSize: ResponsiveUtils.fontSize(context, 15.5),
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.accentGold,
-                        ),
-                        AppText(
-                          text: _state.email.isNotEmpty
-                              ? '${_state.email} • ${_state.isOnline ? "Online" : "Offline (Saved on Phone)"}'
-                              : _state.isOnline
-                                  ? 'Online • Cloud Backup Ready'
-                                  : 'Offline Mode • Saved on Phone',
-                          fontSize: ResponsiveUtils.fontSize(context, 9.8),
-                          color: Colors.white70,
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                    tooltip: 'Close',
-                  ),
-                ],
-              ),
-
-              SizedBox(height: ResponsiveUtils.height(context, 6)),
-
-              // Navigation Tabs
-              Row(
-                children: [
-                  _tabChip(0, Icons.person_rounded, 'Profile'),
-                  SizedBox(width: ResponsiveUtils.width(context, 6)),
-                  _tabChip(1, Icons.cloud_sync_rounded, 'Backup & Logs'),
-                  SizedBox(width: ResponsiveUtils.width(context, 6)),
-                  _tabChip(2, Icons.analytics_rounded, 'Battle Reports'),
-                  SizedBox(width: ResponsiveUtils.width(context, 6)),
-                  _tabChip(
-                    3,
-                    Icons.notifications_active_rounded,
-                    unread > 0 ? 'Security ($unread)' : 'Security',
-                  ),
-                ],
-              ),
-
-              if (_bannerMessage != null) ...[
-                SizedBox(height: ResponsiveUtils.height(context, 6)),
-                Container(
-                  width: double.infinity,
-                  padding: ResponsiveUtils.paddingSymmetric(
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: ResponsiveUtils.width(context, 700),
+                  maxHeight: availableHeight,
+                ),
+                child: AppPaintedPanel(
+                  padding: ResponsiveUtils.paddingAll(
                     context,
-                    horizontal: 10,
-                    vertical: 5,
+                    viewInsetBottom > 40 ? 10 : 14,
                   ),
-                  decoration: BoxDecoration(
-                    color: _bannerIsError
-                        ? AppColors.error.withValues(alpha: 0.25)
-                        : AppColors.success.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color:
-                          _bannerIsError ? AppColors.error : AppColors.success,
-                    ),
-                  ),
-                  child: Row(
+                  borderWidth: 3.5,
+                  cornerLength: 16,
+                  child: Column(
                     children: [
-                      Icon(
-                        _bannerIsError
-                            ? Icons.error_outline_rounded
-                            : Icons.check_circle_outline_rounded,
-                        size: 16,
-                        color: _bannerIsError
-                            ? const Color(0xFFFF9B9B)
-                            : const Color(0xFF9DF2A8),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: AppText(
-                          text: _bannerMessage!,
-                          fontSize: ResponsiveUtils.fontSize(context, 10.5),
-                          color: Colors.white,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                      // Header bar (right padding reserves space for close button)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 36),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.shield_moon_rounded,
+                              color: AppColors.accentGold,
+                              size: ResponsiveUtils.scale(context, 22),
+                            ),
+                            SizedBox(width: ResponsiveUtils.width(context, 8)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  AppText(
+                                    text: 'Player Profile & Cloud Backup',
+                                    fontSize:
+                                        ResponsiveUtils.fontSize(context, 15.5),
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.accentGold,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  AppText(
+                                    text: state.email.isNotEmpty
+                                        ? '${state.email} • ${state.isOnline ? "Online" : "Offline (Saved on Phone)"}'
+                                        : state.isOnline
+                                            ? 'Online • Cloud Backup Ready'
+                                            : 'Offline Mode • Saved on Phone',
+                                    fontSize:
+                                        ResponsiveUtils.fontSize(context, 9.8),
+                                    color: Colors.white70,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      SizedBox(height: ResponsiveUtils.height(context, 6)),
+                      // Navigation Tabs
+                      Row(
+                        children: [
+                          _tabChip(0, Icons.person_rounded, 'Profile'),
+                          SizedBox(width: ResponsiveUtils.width(context, 6)),
+                          _tabChip(1, Icons.cloud_sync_rounded, 'Backup & Logs'),
+                          SizedBox(width: ResponsiveUtils.width(context, 6)),
+                          _tabChip(2, Icons.analytics_rounded, 'Battle Reports'),
+                          SizedBox(width: ResponsiveUtils.width(context, 6)),
+                          _tabChip(
+                            3,
+                            Icons.notifications_active_rounded,
+                            unread > 0 ? 'Security ($unread)' : 'Security',
+                          ),
+                        ],
+                      ),
+                      if (_controller.bannerMessage != null) ...[
+                        SizedBox(height: ResponsiveUtils.height(context, 6)),
+                        _buildBanner(context),
+                      ],
+                      SizedBox(height: ResponsiveUtils.height(context, 8)),
+                      // Only lay out the active tab so keyboard shrinkage never overflows hidden tabs.
+                      Expanded(
+                        child: switch (_controller.selectedTab) {
+                          0 => _buildProfileTab(context),
+                          1 => _buildSyncLogsTab(context),
+                          2 => _buildReportsTab(context),
+                          _ => _buildSecurityTab(context),
+                        },
                       ),
                     ],
                   ),
                 ),
-              ],
-
-              SizedBox(height: ResponsiveUtils.height(context, 8)),
-
-              // Active Tab Content
-              Expanded(
-                child: IndexedStack(
-                  index: _selectedTab,
-                  children: [
-                    _buildProfileTab(context),
-                    _buildSyncLogsTab(context),
-                    _buildReportsTab(context),
-                    _buildSecurityTab(context),
-                  ],
+              ),
+              Positioned(
+                top: -2,
+                right: -2,
+                child: Material(
+                  color: Colors.transparent,
+                  child: IconButton(
+                    key: const ValueKey('player_profile_close_button'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                    tooltip: 'Close',
+                  ),
                 ),
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBanner(BuildContext context) {
+    final isErr = _controller.bannerIsError;
+    return Container(
+      width: double.infinity,
+      padding: ResponsiveUtils.paddingSymmetric(
+        context,
+        horizontal: 10,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: (isErr ? AppColors.error : AppColors.success)
+            .withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isErr ? AppColors.error : AppColors.success,
         ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isErr
+                ? Icons.error_outline_rounded
+                : Icons.check_circle_outline_rounded,
+            size: 16,
+            color:
+                isErr ? const Color(0xFFFF9B9B) : const Color(0xFF9DF2A8),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: AppText(
+              text: _controller.bannerMessage!,
+              fontSize: ResponsiveUtils.fontSize(context, 10.5),
+              color: Colors.white,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _tabChip(int index, IconData icon, String label) {
-    final selected = _selectedTab == index;
+    final selected = _controller.selectedTab == index;
     return Expanded(
       child: GestureDetector(
-        onTap: () {
-          setState(() => _selectedTab = index);
-          if (index == 3 && _state.unreadNotificationCount > 0) {
-            _state.markAllLogsRead();
-          }
-        },
+        onTap: () => _controller.selectTab(index),
         child: Container(
           padding: ResponsiveUtils.paddingSymmetric(
             context,
@@ -423,8 +359,9 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
   }
 
   Widget _buildAvatarPreview(BuildContext context) {
-    final bytes = _state.avatarBytes;
-    final path = _state.profile?.avatarPath;
+    final state = _controller.gameState;
+    final bytes = state.avatarBytes;
+    final path = state.profile?.avatarPath;
     Widget img;
     if (bytes != null && bytes.isNotEmpty) {
       img = Image.memory(bytes, fit: BoxFit.cover);
@@ -445,11 +382,15 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
   }
 
   Widget _buildProfileTab(BuildContext context) {
-    final p = _state.profile;
+    final state = _controller.gameState;
+    final p = state.profile;
+    final hasCustomAvatar =
+        (state.avatarBytes?.isNotEmpty ?? false) ||
+        (p?.avatarPath?.isNotEmpty ?? false);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Left column: Photo + Camera / Gallery picker + Logout
         SizedBox(
           width: ResponsiveUtils.width(context, 195),
           child: Container(
@@ -473,7 +414,8 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                         child: AppPaintedButton(
                           height: ResponsiveUtils.height(context, 32),
                           padding: EdgeInsets.zero,
-                          onPressed: () => _pickAvatar(ImageSource.camera),
+                          onPressed: () =>
+                              _controller.pickAvatar(ImageSource.camera),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -497,7 +439,8 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                         child: AppPaintedButton(
                           height: ResponsiveUtils.height(context, 32),
                           padding: EdgeInsets.zero,
-                          onPressed: () => _pickAvatar(ImageSource.gallery),
+                          onPressed: () =>
+                              _controller.pickAvatar(ImageSource.gallery),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -518,7 +461,23 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                       ),
                     ],
                   ),
-                  SizedBox(height: ResponsiveUtils.height(context, 12)),
+                  if (hasCustomAvatar) ...[
+                    SizedBox(height: ResponsiveUtils.height(context, 6)),
+                    TextButton.icon(
+                      onPressed: _controller.removeAvatar,
+                      icon: const Icon(
+                        Icons.hide_image_outlined,
+                        size: 14,
+                        color: Colors.white70,
+                      ),
+                      label: AppText(
+                        text: 'Remove Photo',
+                        fontSize: ResponsiveUtils.fontSize(context, 9.5),
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: ResponsiveUtils.height(context, 10)),
                   AppPaintedButton(
                     height: ResponsiveUtils.height(context, 34),
                     width: double.infinity,
@@ -550,7 +509,6 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
           ),
         ),
         SizedBox(width: ResponsiveUtils.width(context, 10)),
-        // Right column: Username editor + Auto-sync checkbox + Stats summary
         Expanded(
           child: SingleChildScrollView(
             child: Column(
@@ -567,7 +525,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                   children: [
                     Expanded(
                       child: TextField(
-                        controller: _usernameController,
+                        controller: _controller.usernameController,
                         maxLength: 20,
                         style: TextStyle(
                           color: Colors.white,
@@ -585,7 +543,9 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide(
-                              color: AppColors.accentGold.withValues(alpha: 0.5),
+                              color: AppColors.accentGold.withValues(
+                                alpha: 0.5,
+                              ),
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
@@ -603,7 +563,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                       height: ResponsiveUtils.height(context, 36),
                       width: ResponsiveUtils.width(context, 92),
                       backgroundColors: AppColors.paintedGoldBackgroundColor,
-                      onPressed: _saveUsername,
+                      onPressed: _controller.saveUsername,
                       child: AppText(
                         text: 'Save',
                         fontSize: ResponsiveUtils.fontSize(context, 11.5),
@@ -614,11 +574,8 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                   ],
                 ),
                 SizedBox(height: ResponsiveUtils.height(context, 8)),
-                // Auto-sync checkbox
                 InkWell(
-                  onTap: () => _state.updateProfile(
-                    autoSyncEnabled: !_state.autoSyncEnabled,
-                  ),
+                  onTap: () => _controller.toggleAutoSync(!state.autoSyncEnabled),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
                     padding: ResponsiveUtils.paddingSymmetric(
@@ -630,7 +587,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                       color: Colors.black.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: _state.autoSyncEnabled
+                        color: state.autoSyncEnabled
                             ? AppColors.accentGold.withValues(alpha: 0.7)
                             : Colors.white24,
                       ),
@@ -638,10 +595,9 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                     child: Row(
                       children: [
                         Checkbox(
-                          value: _state.autoSyncEnabled,
-                          onChanged: (v) => _state.updateProfile(
-                            autoSyncEnabled: v ?? true,
-                          ),
+                          value: state.autoSyncEnabled,
+                          onChanged: (v) =>
+                              _controller.toggleAutoSync(v ?? true),
                           activeColor: AppColors.accentGold,
                           checkColor: AppColors.textOnParchment,
                           materialTapTargetSize:
@@ -655,14 +611,17 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                               AppText(
                                 text:
                                     'Auto-sync when internet connection is detected',
-                                fontSize: ResponsiveUtils.fontSize(context, 11),
+                                fontSize:
+                                    ResponsiveUtils.fontSize(context, 11),
                                 fontWeight: FontWeight.bold,
                               ),
                               AppText(
                                 text:
                                     'Automatically saves & syncs your progress online whenever internet returns.',
-                                fontSize:
-                                    ResponsiveUtils.fontSize(context, 9.5),
+                                fontSize: ResponsiveUtils.fontSize(
+                                  context,
+                                  9.5,
+                                ),
                                 color: Colors.white70,
                               ),
                             ],
@@ -673,7 +632,6 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                   ),
                 ),
                 SizedBox(height: ResponsiveUtils.height(context, 8)),
-                // Quick Backup/Restore timestamps + stats
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -681,12 +639,12 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                     _miniInfoPill(
                       context,
                       'Last Backup',
-                      _formatDateTime(_state.lastBackupAt),
+                      _formatDateTime(state.lastBackupAt),
                     ),
                     _miniInfoPill(
                       context,
                       'Last Restore',
-                      _formatDateTime(_state.lastRestoreAt),
+                      _formatDateTime(state.lastRestoreAt),
                     ),
                     _miniInfoPill(
                       context,
@@ -709,407 +667,421 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
   }
 
   Widget _buildSyncLogsTab(BuildContext context) {
-    final query = _logSearchController.text.trim().toLowerCase();
-    final filteredLogs = _state.activityLogs.where((log) {
-      if (_logFilter != 'all' && log.eventType != _logFilter) return false;
-      if (query.isNotEmpty) {
-        final hay = '${log.title} ${log.details}'.toLowerCase();
-        if (!hay.contains(query)) return false;
-      }
-      return true;
-    }).toList();
+    final state = _controller.gameState;
+    final filteredLogs = _controller.filteredLogs;
 
-    return Column(
-      children: [
-        // Top Backup / Restore bar
-        Row(
-          children: [
-            Expanded(
-              child: _miniInfoPill(
-                context,
-                'Last Cloud Backup',
-                _formatDateTime(_state.lastBackupAt),
-              ),
-            ),
-            SizedBox(width: ResponsiveUtils.width(context, 6)),
-            Expanded(
-              child: _miniInfoPill(
-                context,
-                'Last Cloud Restore',
-                _formatDateTime(_state.lastRestoreAt),
-              ),
-            ),
-            SizedBox(width: ResponsiveUtils.width(context, 8)),
-            AppPaintedButton(
-              height: ResponsiveUtils.height(context, 34),
-              width: ResponsiveUtils.width(context, 108),
-              backgroundColors: AppColors.paintedGoldBackgroundColor,
-              onPressed: _syncBusy ? null : _runBackup,
-              child: AppText(
-                text: _syncBusy ? 'Syncing...' : 'Backup Now',
-                fontSize: ResponsiveUtils.fontSize(context, 10.5),
-                fontWeight: FontWeight.bold,
-                color: AppColors.textOnParchment,
-              ),
-            ),
-            SizedBox(width: ResponsiveUtils.width(context, 6)),
-            AppPaintedButton(
-              height: ResponsiveUtils.height(context, 34),
-              width: ResponsiveUtils.width(context, 102),
-              onPressed: _syncBusy ? null : _runRestore,
-              child: AppText(
-                text: 'Restore',
-                fontSize: ResponsiveUtils.fontSize(context, 10.5),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: ResponsiveUtils.height(context, 6)),
-        // Filter + Search bar
-        Row(
-          children: [
-            SizedBox(
-              width: ResponsiveUtils.width(context, 190),
-              child: TextField(
-                controller: _logSearchController,
-                onChanged: (_) => setState(() {}),
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: ResponsiveUtils.fontSize(context, 11),
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _miniInfoPill(
+                  context,
+                  'Last Cloud Backup',
+                  _formatDateTime(state.lastBackupAt),
                 ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: 'Search sync/activity logs...',
-                  hintStyle: const TextStyle(color: Colors.white54, fontSize: 11),
-                  prefixIcon: const Icon(Icons.search, size: 16, color: Colors.white70),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 7),
-                  filled: true,
-                  fillColor: Colors.black.withValues(alpha: 0.3),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
+              ),
+              SizedBox(width: ResponsiveUtils.width(context, 6)),
+              Expanded(
+                child: _miniInfoPill(
+                  context,
+                  'Last Cloud Restore',
+                  _formatDateTime(state.lastRestoreAt),
+                ),
+              ),
+              SizedBox(width: ResponsiveUtils.width(context, 8)),
+              AppPaintedButton(
+                height: ResponsiveUtils.height(context, 34),
+                width: ResponsiveUtils.width(context, 108),
+                backgroundColors: AppColors.paintedGoldBackgroundColor,
+                onPressed: _controller.syncBusy ? null : _controller.runBackup,
+                child: AppText(
+                  text: _controller.syncBusy ? 'Syncing...' : 'Backup Now',
+                  fontSize: ResponsiveUtils.fontSize(context, 10.5),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textOnParchment,
+                ),
+              ),
+              SizedBox(width: ResponsiveUtils.width(context, 6)),
+              AppPaintedButton(
+                height: ResponsiveUtils.height(context, 34),
+                width: ResponsiveUtils.width(context, 102),
+                onPressed:
+                    _controller.syncBusy ? null : _controller.runRestore,
+                child: AppText(
+                  text: 'Restore',
+                  fontSize: ResponsiveUtils.fontSize(context, 10.5),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 6)),
+          Row(
+            children: [
+              SizedBox(
+                width: ResponsiveUtils.width(context, 190),
+                child: TextField(
+                  controller: _controller.logSearchController,
+                  onChanged: (_) => _controller.refreshFilters(),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: ResponsiveUtils.fontSize(context, 11),
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Search sync/activity logs...',
+                    hintStyle: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 11,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 16,
+                      color: Colors.white70,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 7),
+                    filled: true,
+                    fillColor: Colors.black.withValues(alpha: 0.3),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(width: ResponsiveUtils.width(context, 8)),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final pair in const [
-                      ('all', 'All'),
-                      ('backup', 'Backup'),
-                      ('restore', 'Restore'),
-                      ('auth', 'Auth'),
-                      ('battle', 'Battle'),
-                      ('shop', 'Shop'),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(
-                            pair.$2,
-                            style: const TextStyle(fontSize: 10.5),
+              SizedBox(width: ResponsiveUtils.width(context, 8)),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final pair in const [
+                        ('all', 'All'),
+                        ('backup', 'Backup'),
+                        ('restore', 'Restore'),
+                        ('device_transfer', 'Devices'),
+                        ('auth', 'Auth'),
+                        ('battle', 'Battle'),
+                        ('shop', 'Shop'),
+                        ('security', 'Security'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text(
+                              pair.$2,
+                              style: const TextStyle(fontSize: 10.5),
+                            ),
+                            selected: _controller.logFilter == pair.$1,
+                            selectedColor: AppColors.accentGold,
+                            backgroundColor: Colors.black38,
+                            labelStyle: TextStyle(
+                              color: _controller.logFilter == pair.$1
+                                  ? AppColors.textOnParchment
+                                  : Colors.white70,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            onSelected: (_) =>
+                                _controller.setLogFilter(pair.$1),
                           ),
-                          selected: _logFilter == pair.$1,
-                          selectedColor: AppColors.accentGold,
-                          backgroundColor: Colors.black38,
-                          labelStyle: TextStyle(
-                            color: _logFilter == pair.$1
-                                ? AppColors.textOnParchment
-                                : Colors.white70,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          onSelected: (_) =>
-                              setState(() => _logFilter = pair.$1),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
+            ],
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 6)),
+          if (filteredLogs.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 30),
+              child: AppText(
+                text: 'No sync or activity logs match your filter.',
+                fontSize: ResponsiveUtils.fontSize(context, 11.5),
+                color: Colors.white60,
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filteredLogs.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 5),
+              itemBuilder: (context, index) =>
+                  _buildLogRow(context, filteredLogs[index]),
             ),
-          ],
-        ),
-        SizedBox(height: ResponsiveUtils.height(context, 6)),
-        Expanded(
-          child: filteredLogs.isEmpty
-              ? Center(
-                  child: AppText(
-                    text: 'No sync or activity logs match your filter.',
-                    fontSize: ResponsiveUtils.fontSize(context, 11.5),
-                    color: Colors.white60,
-                  ),
-                )
-              : ListView.separated(
-                  itemCount: filteredLogs.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 5),
-                  itemBuilder: (context, index) =>
-                      _buildLogRow(context, filteredLogs[index]),
-                ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildReportsTab(BuildContext context) {
-    final q = _reportSearchController.text.trim().toLowerCase();
-    final reports = _state.battleReports.where((r) {
-      if (_reportOutcomeFilter != null && r.isVictory != _reportOutcomeFilter) {
-        return false;
-      }
-      if (q.isNotEmpty) {
-        final hay = '${r.mapName} ${r.topicLabel} ${r.heroId}'.toLowerCase();
-        if (!hay.contains(q)) return false;
-      }
-      return true;
-    }).toList();
+    final state = _controller.gameState;
+    final reports = _controller.filteredReports;
 
-    final totalWins = _state.battleReports.where((r) => r.isVictory).length;
-    final totalCorrect =
-        _state.battleReports.fold<int>(0, (s, r) => s + r.correctAnswers);
-    final totalWrong =
-        _state.battleReports.fold<int>(0, (s, r) => s + r.wrongAnswers);
+    final totalWins = state.battleReports.where((r) => r.isVictory).length;
+    final totalCorrect = state.battleReports.fold<int>(
+      0,
+      (s, r) => s + r.correctAnswers,
+    );
+    final totalWrong = state.battleReports.fold<int>(
+      0,
+      (s, r) => s + r.wrongAnswers,
+    );
     final accuracy = (totalCorrect + totalWrong) == 0
         ? 0
         : ((totalCorrect * 100) / (totalCorrect + totalWrong)).round();
 
-    return Column(
-      children: [
-        // Summary strip
-        Row(
-          children: [
-            _miniInfoPill(
-              context,
-              'Recorded Runs',
-              '${_state.battleReports.length}',
-            ),
-            const SizedBox(width: 6),
-            _miniInfoPill(context, 'Victories', '$totalWins'),
-            const SizedBox(width: 6),
-            _miniInfoPill(context, 'Word Accuracy', '$accuracy%'),
-            const Spacer(),
-            if (_state.battleReports.isNotEmpty)
-              TextButton.icon(
-                onPressed: _state.clearBattleReports,
-                icon: const Icon(
-                  Icons.delete_sweep_rounded,
-                  size: 16,
-                  color: Color(0xFFFF8A8A),
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _miniInfoPill(
+                context,
+                'Recorded Runs',
+                '${state.battleReports.length}',
+              ),
+              const SizedBox(width: 6),
+              _miniInfoPill(context, 'Victories', '$totalWins'),
+              const SizedBox(width: 6),
+              _miniInfoPill(context, 'Word Accuracy', '$accuracy%'),
+              const Spacer(),
+              if (state.battleReports.isNotEmpty)
+                TextButton.icon(
+                  onPressed: _controller.clearAllReports,
+                  icon: const Icon(
+                    Icons.delete_sweep_rounded,
+                    size: 16,
+                    color: Color(0xFFFF8A8A),
+                  ),
+                  label: AppText(
+                    text: 'Clear All',
+                    fontSize: ResponsiveUtils.fontSize(context, 10.5),
+                    color: const Color(0xFFFF8A8A),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                label: AppText(
-                  text: 'Clear All',
-                  fontSize: ResponsiveUtils.fontSize(context, 10.5),
-                  color: const Color(0xFFFF8A8A),
+            ],
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 5)),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller.reportSearchController,
+                  onChanged: (_) => _controller.refreshFilters(),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: ResponsiveUtils.fontSize(context, 11),
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Filter by arena or topic...',
+                    hintStyle: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 11,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 16,
+                      color: Colors.white70,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 7),
+                    filled: true,
+                    fillColor: Colors.black.withValues(alpha: 0.3),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('All', style: TextStyle(fontSize: 10.5)),
+                selected: _controller.reportOutcomeFilter == null,
+                selectedColor: AppColors.accentGold,
+                backgroundColor: Colors.black38,
+                labelStyle: TextStyle(
+                  color: _controller.reportOutcomeFilter == null
+                      ? AppColors.textOnParchment
+                      : Colors.white70,
                   fontWeight: FontWeight.bold,
                 ),
+                onSelected: (_) => _controller.setReportOutcomeFilter(null),
               ),
-          ],
-        ),
-        SizedBox(height: ResponsiveUtils.height(context, 5)),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _reportSearchController,
-                onChanged: (_) => setState(() {}),
-                style: TextStyle(
+              const SizedBox(width: 4),
+              ChoiceChip(
+                label: const Text('Victories', style: TextStyle(fontSize: 10.5)),
+                selected: _controller.reportOutcomeFilter == true,
+                selectedColor: AppColors.success,
+                backgroundColor: Colors.black38,
+                labelStyle: const TextStyle(
                   color: Colors.white,
-                  fontSize: ResponsiveUtils.fontSize(context, 11),
+                  fontWeight: FontWeight.bold,
                 ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: 'Filter by arena or topic...',
-                  hintStyle: const TextStyle(color: Colors.white54, fontSize: 11),
-                  prefixIcon: const Icon(Icons.search, size: 16, color: Colors.white70),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 7),
-                  filled: true,
-                  fillColor: Colors.black.withValues(alpha: 0.3),
-                  border: OutlineInputBorder(
+                onSelected: (_) => _controller.setReportOutcomeFilter(true),
+              ),
+              const SizedBox(width: 4),
+              ChoiceChip(
+                label: const Text('Defeats', style: TextStyle(fontSize: 10.5)),
+                selected: _controller.reportOutcomeFilter == false,
+                selectedColor: AppColors.error,
+                backgroundColor: Colors.black38,
+                labelStyle: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+                onSelected: (_) => _controller.setReportOutcomeFilter(false),
+              ),
+            ],
+          ),
+          SizedBox(height: ResponsiveUtils.height(context, 6)),
+          if (reports.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 30),
+              child: AppText(
+                text: 'Play a battle stage to record detailed reports here!',
+                fontSize: ResponsiveUtils.fontSize(context, 11.5),
+                color: Colors.white60,
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: reports.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 5),
+              itemBuilder: (context, index) {
+                final r = reports[index];
+                return Container(
+                  padding: ResponsiveUtils.paddingSymmetric(
+                    context,
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.28),
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
+                    border: Border.all(
+                      color: (r.isVictory ? AppColors.success : AppColors.error)
+                          .withValues(alpha: 0.5),
+                    ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: const Text('All', style: TextStyle(fontSize: 10.5)),
-              selected: _reportOutcomeFilter == null,
-              selectedColor: AppColors.accentGold,
-              backgroundColor: Colors.black38,
-              labelStyle: TextStyle(
-                color: _reportOutcomeFilter == null
-                    ? AppColors.textOnParchment
-                    : Colors.white70,
-                fontWeight: FontWeight.bold,
-              ),
-              onSelected: (_) => setState(() => _reportOutcomeFilter = null),
-            ),
-            const SizedBox(width: 4),
-            ChoiceChip(
-              label: const Text('Victories', style: TextStyle(fontSize: 10.5)),
-              selected: _reportOutcomeFilter == true,
-              selectedColor: AppColors.success,
-              backgroundColor: Colors.black38,
-              labelStyle: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-              onSelected: (_) => setState(() => _reportOutcomeFilter = true),
-            ),
-            const SizedBox(width: 4),
-            ChoiceChip(
-              label: const Text('Defeats', style: TextStyle(fontSize: 10.5)),
-              selected: _reportOutcomeFilter == false,
-              selectedColor: AppColors.error,
-              backgroundColor: Colors.black38,
-              labelStyle: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-              onSelected: (_) => setState(() => _reportOutcomeFilter = false),
-            ),
-          ],
-        ),
-        SizedBox(height: ResponsiveUtils.height(context, 6)),
-        Expanded(
-          child: reports.isEmpty
-              ? Center(
-                  child: AppText(
-                    text: 'Play a battle stage to record detailed reports here!',
-                    fontSize: ResponsiveUtils.fontSize(context, 11.5),
-                    color: Colors.white60,
-                  ),
-                )
-              : ListView.separated(
-                  itemCount: reports.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 5),
-                  itemBuilder: (context, index) {
-                    final r = reports[index];
-                    return Container(
-                      padding: ResponsiveUtils.paddingSymmetric(
-                        context,
-                        horizontal: 10,
-                        vertical: 6,
+                  child: Row(
+                    children: [
+                      Icon(
+                        r.isVictory
+                            ? Icons.emoji_events_rounded
+                            : Icons.cancel_rounded,
+                        color: r.isVictory
+                            ? AppColors.accentGold
+                            : const Color(0xFFFF8A8A),
+                        size: 18,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: r.isVictory
-                              ? AppColors.success.withValues(alpha: 0.5)
-                              : AppColors.error.withValues(alpha: 0.5),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              text:
+                                  '${r.isVictory ? "Victory" : "Defeat"} • ${r.mapName} (${r.topicLabel})',
+                              fontSize: ResponsiveUtils.fontSize(context, 11),
+                              fontWeight: FontWeight.bold,
+                            ),
+                            AppText(
+                              text:
+                                  '${r.monstersDefeated}/${r.totalMonsters} monsters • ${r.correctAnswers}✓ / ${r.wrongAnswers}✗ • +${r.coinsEarned}c +${r.gemsEarned}g • ${_formatDateTime(r.createdAt)}',
+                              fontSize: ResponsiveUtils.fontSize(context, 9.5),
+                              color: Colors.white70,
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            r.isVictory
-                                ? Icons.emoji_events_rounded
-                                : Icons.cancel_rounded,
-                            color: r.isVictory
-                                ? AppColors.accentGold
-                                : const Color(0xFFFF8A8A),
-                            size: 18,
+                      if (r.id != null)
+                        IconButton(
+                          onPressed: () => _controller.deleteReport(r.id!),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 17,
+                            color: Colors.white60,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppText(
-                                  text:
-                                      '${r.isVictory ? "Victory" : "Defeat"} • ${r.mapName} (${r.topicLabel})',
-                                  fontSize:
-                                      ResponsiveUtils.fontSize(context, 11),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                AppText(
-                                  text:
-                                      '${r.monstersDefeated}/${r.totalMonsters} monsters • ${r.correctAnswers}✓ / ${r.wrongAnswers}✗ • +${r.coinsEarned}c +${r.gemsEarned}g • ${_formatDateTime(r.createdAt)}',
-                                  fontSize:
-                                      ResponsiveUtils.fontSize(context, 9.5),
-                                  color: Colors.white70,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (r.id != null)
-                            IconButton(
-                              onPressed: () =>
-                                  _state.deleteBattleReport(r.id!),
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                size: 17,
-                                color: Colors.white60,
-                              ),
-                              tooltip: 'Delete Report',
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
+                          tooltip: 'Delete Report',
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 
   Widget _buildSecurityTab(BuildContext context) {
-    final notifications = _state.activityLogs.take(20).toList();
+    final state = _controller.gameState;
+    final notifications = state.activityLogs.take(20).toList();
+    final rawDev = state.deviceId ?? 'local';
+    final shortDev = rawDev.length > 8 ? '${rawDev.substring(0, 8)}...' : rawDev;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Left: Notifications & Session Lock Status
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: AppText(
-                      text: 'Notifications & Alerts',
-                      fontSize: ResponsiveUtils.fontSize(context, 11.5),
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.accentGold,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => showTermsAndPrivacyDialog(context),
-                    child: AppText(
-                      text: 'Privacy Policy',
-                      fontSize: ResponsiveUtils.fontSize(context, 10),
-                      color: AppColors.highlightCyan,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: notifications.isEmpty
-                    ? Center(
-                        child: AppText(
-                          text: 'No alerts yet.',
-                          fontSize: ResponsiveUtils.fontSize(context, 11),
-                          color: Colors.white60,
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: notifications.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 4),
-                        itemBuilder: (context, index) =>
-                            _buildLogRow(context, notifications[index]),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppText(
+                        text: 'Notifications & Alerts',
+                        fontSize: ResponsiveUtils.fontSize(context, 11.5),
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.accentGold,
                       ),
-              ),
-            ],
+                    ),
+                    TextButton(
+                      onPressed: () => showTermsAndPrivacyDialog(context),
+                      child: AppText(
+                        text: 'Privacy Policy',
+                        fontSize: ResponsiveUtils.fontSize(context, 10),
+                        color: AppColors.highlightCyan,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ],
+                ),
+                if (notifications.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Center(
+                      child: AppText(
+                        text: 'No alerts yet.',
+                        fontSize: ResponsiveUtils.fontSize(context, 11),
+                        color: Colors.white60,
+                      ),
+                    ),
+                  )
+                else
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: notifications.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    itemBuilder: (context, index) =>
+                        _buildLogRow(context, notifications[index]),
+                  ),
+              ],
+            ),
           ),
         ),
         SizedBox(width: ResponsiveUtils.width(context, 10)),
-        // Right: Active Device Guard & Security Incident Reporting
         SizedBox(
           width: ResponsiveUtils.width(context, 250),
           child: Container(
@@ -1132,8 +1104,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                     color: const Color(0xFF9DF2A8),
                   ),
                   AppText(
-                    text:
-                        'Device Code: ${(_state.deviceId ?? "local").substring(0, (_state.deviceId ?? "local").length > 8 ? 8 : (_state.deviceId ?? "local").length)}...',
+                    text: 'Device Code: $shortDev',
                     fontSize: ResponsiveUtils.fontSize(context, 9.5),
                     color: Colors.white70,
                   ),
@@ -1149,7 +1120,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                   ),
                   const SizedBox(height: 5),
                   DropdownButtonFormField<String>(
-                    initialValue: _securityCategory,
+                    initialValue: _controller.securityCategory,
                     dropdownColor: AppColors.backgroundDark,
                     style: const TextStyle(color: Colors.white, fontSize: 11),
                     decoration: InputDecoration(
@@ -1179,12 +1150,12 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                       ),
                     ],
                     onChanged: (v) {
-                      if (v != null) setState(() => _securityCategory = v);
+                      if (v != null) _controller.setSecurityCategory(v);
                     },
                   ),
                   const SizedBox(height: 6),
                   TextField(
-                    controller: _securityDescController,
+                    controller: _controller.securityDescController,
                     maxLines: 3,
                     style: const TextStyle(color: Colors.white, fontSize: 11),
                     decoration: InputDecoration(
@@ -1206,17 +1177,7 @@ class _PlayerProfileModalState extends State<_PlayerProfileModal> {
                     height: ResponsiveUtils.height(context, 32),
                     width: double.infinity,
                     backgroundColors: AppColors.paintedGoldBackgroundColor,
-                    onPressed: () async {
-                      final res = await _state.submitSecurityReport(
-                        category: _securityCategory,
-                        description: _securityDescController.text,
-                      );
-                      if (!mounted) return;
-                      if (res.success) {
-                        _securityDescController.clear();
-                      }
-                      _setBanner(res.message, isError: !res.success);
-                    },
+                    onPressed: _controller.submitSecurityReport,
                     child: AppText(
                       text: 'Submit Report',
                       fontSize: ResponsiveUtils.fontSize(context, 10.5),
