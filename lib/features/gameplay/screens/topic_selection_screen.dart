@@ -1,8 +1,10 @@
 import 'package:battlelingual/core/components/app_backdrop.dart';
 import 'package:battlelingual/core/components/app_back_button.dart';
+import 'package:battlelingual/core/components/app_center_toast.dart';
 import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
+import 'package:battlelingual/core/components/topic_icon_badge.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/services/game_state_service.dart';
@@ -33,7 +35,7 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
 
   void _launchBattle(
     BuildContext context,
-    LibraryCategory topic, {
+    LibraryTopic topic, {
     TopicRunProgress? resumeProgress,
   }) {
     TutorialController.instance.advanceFromStep(
@@ -45,7 +47,8 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
       MaterialPageRoute(
         builder: (_) => GameplayScreen(
           hero: widget.hero,
-          topic: topic,
+          topic: topic.legacyCategory ?? LibraryCategory.greetings,
+          topicId: topic.id,
           resumeProgress: resumeProgress,
         ),
       ),
@@ -54,10 +57,19 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
 
   Future<void> _onTopicSelected(
     BuildContext context,
-    LibraryCategory topic,
+    LibraryTopic topic,
   ) async {
     final state = GameStateService.instance;
-    if (!state.hasSavedRunForTopic(topic)) {
+    if (state.wordCountForTopic(topic.id) == 0) {
+      showCenterNoticeModal(
+        context,
+        message:
+            '${topic.label} has no approved words yet. Sync again once words are added.',
+        tone: AppNoticeTone.warning,
+      );
+      return;
+    }
+    if (!state.hasSavedRunForTopicId(topic.id)) {
       // Switching to any other topic always starts from Map 1 Beginning.
       await state.clearTopicRunProgress();
       if (context.mounted) {
@@ -204,7 +216,6 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const categories = LibraryCategory.values;
     final state = GameStateService.instance;
     final hero = widget.hero;
 
@@ -219,7 +230,9 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
       },
       child: ListenableBuilder(
         listenable: state,
-        builder: (context, _) => Scaffold(
+        builder: (context, _) {
+          final topics = state.availableTopics;
+          return Scaffold(
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -345,7 +358,7 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                   final cols =
                                       gridConstraints.maxWidth >= 600 ? 4 : 3;
                                   return GridView.builder(
-                                    itemCount: categories.length,
+                                    itemCount: topics.length,
                                     gridDelegate:
                                         SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount: cols,
@@ -356,18 +369,20 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                       childAspectRatio: 1.48,
                                     ),
                                     itemBuilder: (context, index) {
-                                      final category = categories[index];
+                                      final topic = topics[index];
                                       final summary =
-                                          state.topicMasterySummary(category);
+                                          state.topicMasterySummaryForId(
+                                        topic.id,
+                                      );
                                       final ratio = summary.total > 0
                                           ? (summary.mastered / summary.total)
                                               .clamp(0.0, 1.0)
                                           : 0.0;
 
                                       final hasSavedRun =
-                                          state.hasSavedRunForTopic(category);
-                                      final isGreetings =
-                                          category == LibraryCategory.greetings;
+                                          state.hasSavedRunForTopicId(topic.id);
+                                      final isGreetings = topic.id ==
+                                          LibraryCategory.greetings.name;
                                       return AppPaintedButton(
                                         key: isGreetings
                                             ? _greetingsTourKey
@@ -382,9 +397,9 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                                 AppColors.buttonGoldLight,
                                               ]
                                             : [
-                                                category.accentColor,
+                                                topic.accentColor,
                                                 AppColors.buttonGoldLight,
-                                                category.accentColor,
+                                                topic.accentColor,
                                               ],
                                         padding: ResponsiveUtils.paddingAll(
                                           context,
@@ -392,7 +407,7 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                         ),
                                         onPressed: () => _onTopicSelected(
                                           context,
-                                          category,
+                                          topic,
                                         ),
                                         child: Column(
                                           crossAxisAlignment:
@@ -400,33 +415,17 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                           children: [
                                             Row(
                                               children: [
-                                                Container(
-                                                  padding: EdgeInsets.all(
-                                                    ResponsiveUtils.scale(
-                                                      context,
-                                                      5,
-                                                    ),
+                                                TopicFramedIcon(
+                                                  topic: topic,
+                                                  iconSize:
+                                                      ResponsiveUtils.scale(
+                                                    context,
+                                                    18,
                                                   ),
-                                                  decoration: BoxDecoration(
-                                                    color: category.accentColor
-                                                        .withValues(alpha: 0.18),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      6,
-                                                    ),
-                                                    border: Border.all(
-                                                      color: category.accentColor
-                                                          .withValues(alpha: 0.45),
-                                                      width: 1,
-                                                    ),
-                                                  ),
-                                                  child: Icon(
-                                                    category.icon,
-                                                    color: category.accentColor,
-                                                    size: ResponsiveUtils.scale(
-                                                      context,
-                                                      17,
-                                                    ),
+                                                  padding:
+                                                      ResponsiveUtils.scale(
+                                                    context,
+                                                    5,
                                                   ),
                                                 ),
                                                 const Spacer(),
@@ -521,7 +520,7 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                               alignment: Alignment.centerLeft,
                                               fit: BoxFit.scaleDown,
                                               child: AppText(
-                                                text: category.label,
+                                                text: topic.label,
                                                 fontSize:
                                                     ResponsiveUtils.fontSize(
                                                   context,
@@ -531,7 +530,7 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                               ),
                                             ),
                                             AppText(
-                                              text: category.spanishTitle,
+                                              text: topic.spanishTitle,
                                               fontSize:
                                                   ResponsiveUtils.fontSize(
                                                 context,
@@ -562,7 +561,7 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
                                                 valueColor:
                                                     AlwaysStoppedAnimation<
                                                         Color>(
-                                                  category.accentColor,
+                                                  topic.accentColor,
                                                 ),
                                               ),
                                             ),
@@ -615,7 +614,8 @@ class _TopicSelectionScreenState extends State<TopicSelectionScreen> {
             ),
           ],
         ),
-      ),
+      );
+        },
       ),
     );
   }

@@ -1,7 +1,9 @@
 import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
+import 'package:battlelingual/core/components/topic_icon_badge.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
+import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +38,7 @@ class LibraryWordDetailPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final wordTopic = GameStateService.instance.topicById(word.effectiveTopicId);
     return AppPaintedPanel(
       cornerLength: ResponsiveUtils.scale(context, 16),
       borderWidth: ResponsiveUtils.scale(context, 3),
@@ -50,7 +53,7 @@ class LibraryWordDetailPanel extends StatelessWidget {
                 cornerLength: ResponsiveUtils.scale(context, 6),
                 borderWidth: ResponsiveUtils.scale(context, 1.4),
                 backgroundColors: [
-                  word.category.accentColor.withValues(alpha: 0.75),
+                  wordTopic.accentColor.withValues(alpha: 0.75),
                   AppColors.backgroundDark,
                 ],
                 shadowBlur: 2,
@@ -63,14 +66,15 @@ class LibraryWordDetailPanel extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      word.category.icon,
-                      size: ResponsiveUtils.scale(context, 11),
-                      color: AppColors.textPrimary,
+                    TopicIconBadge(
+                      topic: wordTopic,
+                      size: ResponsiveUtils.scale(context, 12),
+                      fallbackColor: AppColors.textPrimary,
+                      borderRadius: 3,
                     ),
                     SizedBox(width: ResponsiveUtils.width(context, 4)),
                     AppText(
-                      text: word.category.label.toUpperCase(),
+                      text: wordTopic.label.toUpperCase(),
                       fontSize: ResponsiveUtils.fontSize(context, 8.5),
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.7,

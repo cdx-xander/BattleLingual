@@ -1,21 +1,24 @@
 import 'package:battlelingual/core/components/app_painted_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
+import 'package:battlelingual/core/components/topic_icon_badge.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
 import 'package:flutter/material.dart';
 
 class LibraryCategorySidebar extends StatelessWidget {
-  final LibraryCategory selectedCategory;
-  final Map<LibraryCategory, int> categoryCounts;
-  final ValueChanged<LibraryCategory> onCategorySelected;
+  final List<LibraryTopic> topics;
+  final String selectedTopicId;
+  final Map<String, int> topicCounts;
+  final ValueChanged<String> onTopicSelected;
 
   const LibraryCategorySidebar({
     super.key,
-    required this.selectedCategory,
-    required this.categoryCounts,
-    required this.onCategorySelected,
+    required this.topics,
+    required this.selectedTopicId,
+    required this.topicCounts,
+    required this.onTopicSelected,
   });
 
   @override
@@ -44,14 +47,14 @@ class LibraryCategorySidebar extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               padding: EdgeInsets.zero,
-              itemCount: LibraryCategory.values.length,
+              itemCount: topics.length,
               separatorBuilder: (context, index) => SizedBox(
                 height: ResponsiveUtils.height(context, 5),
               ),
               itemBuilder: (context, index) {
-                final category = LibraryCategory.values[index];
-                final isSelected = category == selectedCategory;
-                final count = categoryCounts[category] ?? 0;
+                final topic = topics[index];
+                final isSelected = topic.id == selectedTopicId;
+                final count = topicCounts[topic.id] ?? 0;
 
                 return AppPaintedButton(
                   height: ResponsiveUtils.height(context, 38),
@@ -72,15 +75,16 @@ class LibraryCategorySidebar extends StatelessWidget {
                           AppColors.buttonGoldLight,
                         ]
                       : null,
-                  onPressed: () => onCategorySelected(category),
+                  onPressed: () => onTopicSelected(topic.id),
                   child: Row(
                     children: [
-                      Icon(
-                        category.icon,
-                        size: ResponsiveUtils.scale(context, 15),
-                        color: isSelected
+                      TopicIconBadge(
+                        topic: topic,
+                        size: ResponsiveUtils.scale(context, 16),
+                        fallbackColor: isSelected
                             ? AppColors.textOnParchment
-                            : category.accentColor,
+                            : topic.accentColor,
+                        borderRadius: 4,
                       ),
                       SizedBox(width: ResponsiveUtils.width(context, 7)),
                       Expanded(
@@ -89,7 +93,7 @@ class LibraryCategorySidebar extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             AppText(
-                              text: category.label,
+                              text: topic.label,
                               fontSize: ResponsiveUtils.fontSize(context, 11),
                               fontWeight: FontWeight.bold,
                               color: isSelected
@@ -99,7 +103,7 @@ class LibraryCategorySidebar extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                             AppText(
-                              text: category.spanishTitle,
+                              text: topic.spanishTitle,
                               fontSize: ResponsiveUtils.fontSize(context, 8.5),
                               color: isSelected
                                   ? AppColors.textOnParchment

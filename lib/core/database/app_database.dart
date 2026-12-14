@@ -13,7 +13,7 @@ import 'package:uuid/uuid.dart';
 /// and device state.
 class AppDatabase {
   static const String _dbName = 'battlelingual_v1.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
   static const Uuid _uuid = Uuid();
 
   static final AppDatabase instance = AppDatabase._();
@@ -174,6 +174,7 @@ class AppDatabase {
         language TEXT NOT NULL DEFAULT 'es',
         label TEXT NOT NULL,
         spanish_title TEXT NOT NULL,
+        icon_image TEXT NOT NULL DEFAULT '',
         version INTEGER NOT NULL DEFAULT 1,
         status TEXT NOT NULL DEFAULT 'published',
         updated_at TEXT NOT NULL
@@ -222,6 +223,7 @@ class AppDatabase {
           language TEXT NOT NULL DEFAULT 'es',
           label TEXT NOT NULL,
           spanish_title TEXT NOT NULL,
+          icon_image TEXT NOT NULL DEFAULT '',
           version INTEGER NOT NULL DEFAULT 1,
           status TEXT NOT NULL DEFAULT 'published',
           updated_at TEXT NOT NULL
@@ -249,6 +251,15 @@ class AppDatabase {
       await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_vocab_words_topic ON vocabulary_words(topic_id)',
       );
+    }
+    if (oldVersion < 3) {
+      final cols = await db.rawQuery('PRAGMA table_info(vocabulary_topics)');
+      final hasIconImage = cols.any((c) => c['name'] == 'icon_image');
+      if (!hasIconImage) {
+        await db.execute(
+          "ALTER TABLE vocabulary_topics ADD COLUMN icon_image TEXT NOT NULL DEFAULT ''",
+        );
+      }
     }
   }
 
@@ -714,6 +725,19 @@ class AppDatabase {
     final db = await database;
     final rows = await db.query('vocabulary_topics', orderBy: 'id ASC');
     return rows.map(VocabularyTopicRecord.fromSqlMap).toList();
+  }
+
+  /// Updates the status (e.g. 'draft' vs 'published') of cached topics.
+  Future<void> markTopicsStatus(List<String> topicIds, String status) async {
+    if (topicIds.isEmpty) return;
+    final db = await database;
+    final placeholders = List.filled(topicIds.length, '?').join(', ');
+    await db.update(
+      'vocabulary_topics',
+      {'status': status},
+      where: 'id IN ($placeholders)',
+      whereArgs: topicIds,
+    );
   }
 
   Future<List<VocabularyWordRecord>> getVocabularyWords({

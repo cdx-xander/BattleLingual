@@ -208,11 +208,69 @@ class GameStateService extends ChangeNotifier {
 
   List<VocabularyTopicRecord> get vocabTopics => List.unmodifiable(_vocabTopics);
 
+  /// Dynamic list of playable curriculum topics: the 7 starter Spanish categories
+  /// (with any cloud metadata/image overrides applied) followed by any live custom
+  /// topics published from the BattleLingual Admin Portal.
+  List<LibraryTopic> get availableTopics {
+    final byId = <String, LibraryTopic>{
+      for (final category in LibraryCategory.values)
+        category.name: LibraryTopic.fromLegacy(category),
+    };
+    final customTopics = <LibraryTopic>[];
+
+    for (final rec in _vocabTopics) {
+      if (rec.status != 'published') continue;
+      final legacy = tryParseLibraryCategory(rec.id);
+      final resolved = LibraryTopic.fromMetadata(
+        id: rec.id,
+        label: rec.label,
+        spanishTitle: rec.spanishTitle,
+        iconImage: rec.iconImage,
+      );
+      if (legacy != null) {
+        byId[rec.id] = resolved;
+      } else {
+        byId[rec.id] = resolved;
+        customTopics.add(resolved);
+      }
+    }
+
+    customTopics.sort(
+      (a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()),
+    );
+    return [
+      for (final category in LibraryCategory.values) byId[category.name]!,
+      ...customTopics,
+    ];
+  }
+
+  /// Resolves metadata & icon image for any [topicId], falling back safely.
+  LibraryTopic topicById(String topicId) {
+    final cleanId = topicId.trim();
+    for (final topic in availableTopics) {
+      if (topic.id == cleanId) return topic;
+    }
+    for (final rec in _vocabTopics) {
+      if (rec.id == cleanId) {
+        return LibraryTopic.fromMetadata(
+          id: rec.id,
+          label: rec.label,
+          spanishTitle: rec.spanishTitle,
+          iconImage: rec.iconImage,
+        );
+      }
+    }
+    return LibraryTopic.fromMetadata(id: cleanId);
+  }
+
   TopicRunProgress? get savedTopicRun => _savedTopicRun;
 
-  bool hasSavedRunForTopic(LibraryCategory category) {
+  bool hasSavedRunForTopic(LibraryCategory category) =>
+      hasSavedRunForTopicId(category.name);
+
+  bool hasSavedRunForTopicId(String topicId) {
     final run = _savedTopicRun;
-    return run != null && run.topicId == category.name && run.hasProgress;
+    return run != null && run.topicId == topicId && run.hasProgress;
   }
 
   Future<void> saveTopicRunProgress(TopicRunProgress progress) async {
@@ -252,18 +310,25 @@ class GameStateService extends ChangeNotifier {
 
   /// Number of approved words currently ready for a given topic.
   int wordCountForCategory(LibraryCategory category) =>
-      wordsForCategory(category).length;
+      wordCountForTopic(category.name);
+
+  int wordCountForTopic(String topicId) => wordsForTopic(topicId).length;
 
   /// Returns total, mastered, and due-for-review word counts for a topic.
   ({int total, int mastered, int due}) topicMasterySummary(
     LibraryCategory category,
+  ) =>
+      topicMasterySummaryForId(category.name);
+
+  ({int total, int mastered, int due}) topicMasterySummaryForId(
+    String topicId,
   ) {
     final matchingRecords = _vocabWords
-        .where((w) => w.topicId == category.name && w.status == 'approved')
+        .where((w) => w.topicId == topicId && w.status == 'approved')
         .toList();
     if (matchingRecords.isEmpty) {
       final fallback = defaultSpanishLibraryWords
-          .where((w) => w.category == category)
+          .where((w) => w.effectiveTopicId == topicId)
           .toList();
       final mastered = fallback.where((w) => w.isMastered).length;
       return (total: fallback.length, mastered: mastered, due: 0);
@@ -285,13 +350,16 @@ class GameStateService extends ChangeNotifier {
   }
 
   /// Returns words for a given topic, prioritizing missed words due for review.
-  List<LibraryWordItem> wordsForCategory(LibraryCategory category) {
+  List<LibraryWordItem> wordsForCategory(LibraryCategory category) =>
+      wordsForTopic(category.name);
+
+  List<LibraryWordItem> wordsForTopic(String topicId) {
     final matchingRecords = _vocabWords
-        .where((w) => w.topicId == category.name && w.status == 'approved')
+        .where((w) => w.topicId == topicId && w.status == 'approved')
         .toList();
     if (matchingRecords.isEmpty) {
       return defaultSpanishLibraryWords
-          .where((w) => w.category == category)
+          .where((w) => w.effectiveTopicId == topicId)
           .toList();
     }
 
@@ -305,13 +373,11 @@ class GameStateService extends ChangeNotifier {
   }
 
   LibraryWordItem _toLibraryWordItem(VocabularyWordRecord rec) {
-    final cat = LibraryCategory.values.firstWhere(
-      (c) => c.name == rec.topicId,
-      orElse: () => LibraryCategory.greetings,
-    );
+    final cat = tryParseLibraryCategory(rec.topicId) ?? LibraryCategory.greetings;
     return LibraryWordItem(
       id: rec.id,
       category: cat,
+      topicId: rec.topicId,
       spanish: rec.spanish,
       english: rec.english,
       phonetic: rec.phonetic,
@@ -432,6 +498,7 @@ class GameStateService extends ChangeNotifier {
         sessionToken: _sessionToken ?? _uuid.v4(),
       );
       await backupNow(isAuto: true);
+      await syncVocabularyFromCloud();
     } catch (_) {
       // Offline or transient cloud failure — local SQLite keeps running seamlessly.
     }
@@ -455,45 +522,84 @@ class GameStateService extends ChangeNotifier {
 
   void _startPublishedTopicsWatcher() {
     _topicsWatchSub?.cancel();
-    _topicsWatchSub = _cloud.backend.watchPublishedTopics().listen((rawTopics) {
-      if (rawTopics.isEmpty) return;
-      unawaited(_ingestPublishedTopics(rawTopics));
-    });
+    _topicsWatchSub = _cloud.backend.watchPublishedTopics().listen(
+      (rawTopics) {
+        if (rawTopics.isEmpty) return;
+        unawaited(_ingestPublishedTopics(rawTopics));
+      },
+      onError: (_) {},
+    );
   }
 
   Future<({int topics, int words})> _ingestPublishedTopics(
     List<Map<String, dynamic>> rawTopics,
   ) async {
+    final result = await _upsertCloudTopicBatch(rawTopics);
+    if (result.topics > 0 || result.statusChanged) {
+      await _reloadVocab();
+      notifyListeners();
+    }
+    return (topics: result.topics, words: result.words);
+  }
+
+  Future<({int topics, int words, bool statusChanged})> _upsertCloudTopicBatch(
+    List<Map<String, dynamic>> rawTopics, {
+    void Function(
+      int index,
+      int total,
+      Map<String, dynamic> raw,
+      int syncedTopics,
+      int syncedWords,
+    )? onStep,
+  }) async {
     final localTopics = {
       for (final t in await _db.getVocabularyTopics()) t.id: t,
     };
+    final total = rawTopics.isEmpty ? 1 : rawTopics.length;
+    final incomingIds = <String>{};
     int updatedTopics = 0;
     int updatedWords = 0;
 
-    for (final raw in rawTopics) {
-      final topicId = (raw['id'] as String?) ?? '';
+    for (int i = 0; i < rawTopics.length; i++) {
+      final raw = rawTopics[i];
+      final topicId = ((raw['id'] as String?) ?? '').trim();
       if (topicId.isEmpty) continue;
+      incomingIds.add(topicId);
+
       final rawVersion = raw['version'];
-      final cloudVersion =
-          rawVersion is num ? rawVersion.toInt() : 1;
-      final localVersion = localTopics[topicId]?.version ?? 0;
+      final cloudVersion = rawVersion is num ? rawVersion.toInt() : 1;
+      final cloudLabel = ((raw['label'] as String?) ?? topicId).trim();
+      final cloudSpanishTitle = ((raw['spanishTitle'] as String?) ?? '').trim();
+      final cloudIconImage = ((raw['iconImage'] as String?) ?? '').trim();
+      final localTopic = localTopics[topicId];
+      final localVersion = localTopic?.version ?? 0;
       final rawWords = (raw['words'] as List?) ?? const [];
 
-      final parsedWords = _parseCloudWords(topicId, rawWords);
-      if (parsedWords.isEmpty) continue;
+      onStep?.call(i, total, raw, updatedTopics, updatedWords);
 
+      final parsedWords = _parseCloudWords(topicId, rawWords);
       final existingCount = _vocabWords
           .where((w) => w.topicId == topicId)
           .length;
-      if (cloudVersion > localVersion ||
-          localTopics[topicId] == null ||
-          parsedWords.length != existingCount) {
+      final metadataChanged = localTopic == null ||
+          localTopic.label != cloudLabel ||
+          localTopic.spanishTitle != cloudSpanishTitle ||
+          localTopic.iconImage != cloudIconImage ||
+          localTopic.status != 'published';
+      final shouldUpsert = parsedWords.isNotEmpty
+          ? (cloudVersion > localVersion ||
+              metadataChanged ||
+              parsedWords.length != existingCount)
+          : (localTopic != null && metadataChanged);
+
+      if (shouldUpsert) {
         await _db.upsertTopicFromCloud(
           VocabularyTopicRecord(
             id: topicId,
             language: (raw['language'] as String?) ?? 'es',
-            label: (raw['label'] as String?) ?? topicId,
-            spanishTitle: (raw['spanishTitle'] as String?) ?? '',
+            label: cloudLabel.isNotEmpty ? cloudLabel : topicId,
+            spanishTitle: cloudSpanishTitle,
+            iconImage: cloudIconImage,
             version: cloudVersion,
             status: 'published',
             updatedAt: DateTime.now().toUtc(),
@@ -505,11 +611,28 @@ class GameStateService extends ChangeNotifier {
       }
     }
 
-    if (updatedTopics > 0) {
-      await _reloadVocab();
-      notifyListeners();
+    bool statusChanged = false;
+    if (incomingIds.isNotEmpty) {
+      final unpublishedCustomIds = localTopics.values
+          .where(
+            (t) =>
+                tryParseLibraryCategory(t.id) == null &&
+                t.status == 'published' &&
+                !incomingIds.contains(t.id),
+          )
+          .map((t) => t.id)
+          .toList();
+      if (unpublishedCustomIds.isNotEmpty) {
+        await _db.markTopicsStatus(unpublishedCustomIds, 'draft');
+        statusChanged = true;
+      }
     }
-    return (topics: updatedTopics, words: updatedWords);
+
+    return (
+      topics: updatedTopics,
+      words: updatedWords,
+      statusChanged: statusChanged,
+    );
   }
 
   List<VocabularyWordRecord> _parseCloudWords(
@@ -1693,45 +1816,21 @@ class GameStateService extends ChangeNotifier {
       int syncedWords = 0;
       try {
         final cloudTopics = await _cloud.backend.fetchPublishedTopics();
-        final localTopics = {
-          for (final t in await _db.getVocabularyTopics()) t.id: t,
-        };
-        final total = cloudTopics.isEmpty ? 1 : cloudTopics.length;
-
-        for (int i = 0; i < cloudTopics.length; i++) {
-          final raw = cloudTopics[i];
-          final topicId = (raw['id'] as String?) ?? '';
-          if (topicId.isEmpty) continue;
-          final cloudVersion = (raw['version'] as int?) ?? 1;
-          final localVersion = localTopics[topicId]?.version ?? 0;
-          final rawWords = (raw['words'] as List?) ?? const [];
-
-          emit(
-            0.40 + 0.55 * ((i + 1) / total),
-            'Downloading "${raw['label'] ?? topicId}" (${rawWords.length} words)...',
-            syncedTopics,
-            syncedWords,
-          );
-
-          final parsedWords = _parseCloudWords(topicId, rawWords);
-          if (parsedWords.isNotEmpty &&
-              (cloudVersion > localVersion || localTopics[topicId] == null)) {
-            await _db.upsertTopicFromCloud(
-              VocabularyTopicRecord(
-                id: topicId,
-                language: (raw['language'] as String?) ?? 'es',
-                label: (raw['label'] as String?) ?? topicId,
-                spanishTitle: (raw['spanishTitle'] as String?) ?? '',
-                version: cloudVersion,
-                status: 'published',
-                updatedAt: DateTime.now().toUtc(),
-              ),
-              parsedWords,
+        final result = await _upsertCloudTopicBatch(
+          cloudTopics,
+          onStep: (i, total, raw, tCount, wCount) {
+            final topicId = (raw['id'] as String?) ?? '';
+            final rawWords = (raw['words'] as List?) ?? const [];
+            emit(
+              0.40 + 0.55 * ((i + 1) / total),
+              'Downloading "${raw['label'] ?? topicId}" (${rawWords.length} words)...',
+              tCount,
+              wCount,
             );
-            syncedTopics++;
-            syncedWords += parsedWords.length;
-          }
-        }
+          },
+        );
+        syncedTopics = result.topics;
+        syncedWords = result.words;
       } catch (_) {}
 
       await _reloadVocab();

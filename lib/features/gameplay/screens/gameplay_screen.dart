@@ -2,6 +2,7 @@ import 'package:battlelingual/app/routes/app_routes.dart';
 import 'package:battlelingual/core/components/app_image_button.dart';
 import 'package:battlelingual/core/components/app_painted_panel.dart';
 import 'package:battlelingual/core/components/app_text.dart';
+import 'package:battlelingual/core/components/topic_icon_badge.dart';
 import 'package:battlelingual/core/constants/app_colors.dart';
 import 'package:battlelingual/core/constants/asset_paths.dart';
 import 'package:battlelingual/core/utils/responsive_utils.dart';
@@ -24,6 +25,7 @@ import 'package:flutter/material.dart';
 class GameplayScreen extends StatefulWidget {
   final LobbyHero hero;
   final LibraryCategory topic;
+  final String? topicId;
   final BattleMapConfig? fixedMap;
   final TopicRunProgress? resumeProgress;
 
@@ -31,6 +33,7 @@ class GameplayScreen extends StatefulWidget {
     super.key,
     LobbyHero? hero,
     this.topic = LibraryCategory.greetings,
+    this.topicId,
     this.fixedMap,
     this.resumeProgress,
   }) : hero = hero ?? defaultLobbyHeroes.first;
@@ -53,6 +56,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     _controller = GameplayController(
       hero: widget.hero,
       topic: widget.topic,
+      topicId: widget.topicId,
       fixedMap: widget.fixedMap,
       resumeProgress: widget.resumeProgress,
     );
@@ -101,8 +105,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
       context,
       inGame: true,
       mapName: _controller.map?.config.displayName ?? 'Unknown Map',
-      topicName: widget.topic.label,
-      topicSpanishTitle: widget.topic.spanishTitle,
+      topicName: _controller.resolvedTopic.label,
+      topicSpanishTitle: _controller.resolvedTopic.spanishTitle,
       monstersDefeated: _controller.defeatedCount,
       totalMonsters: _controller.monsters.length,
       coinsEarned: _controller.coinsEarned,
@@ -128,7 +132,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
   void _openTopicInLibrary() {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => LibraryScreen(initialCategory: widget.topic),
+        builder: (_) => LibraryScreen(
+          initialCategory: widget.topic,
+          initialTopicId: _controller.effectiveTopicId,
+        ),
       ),
     );
   }
@@ -177,7 +184,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       ),
                       SizedBox(width: ResponsiveUtils.width(context, 14)),
                       AppText(
-                        text: 'Preparing ${widget.topic.label} Adventure...',
+                        text:
+                            'Preparing ${_controller.resolvedTopic.label} Adventure...',
                         fontSize: ResponsiveUtils.fontSize(context, 14),
                         fontWeight: FontWeight.bold,
                       ),
@@ -236,15 +244,17 @@ class _GameplayScreenState extends State<GameplayScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                widget.topic.icon,
-                                color: widget.topic.accentColor,
-                                size: ResponsiveUtils.scale(context, 15),
+                              TopicIconBadge(
+                                topic: _controller.resolvedTopic,
+                                size: ResponsiveUtils.scale(context, 16),
+                                fallbackColor:
+                                    _controller.resolvedTopic.accentColor,
+                                borderRadius: 4,
                               ),
                               SizedBox(width: ResponsiveUtils.width(context, 6)),
                               AppText(
                                 text:
-                                    '${map.config.displayName}  •  ${widget.topic.label}',
+                                    '${map.config.displayName}  •  ${_controller.resolvedTopic.label}',
                                 fontSize: ResponsiveUtils.fontSize(context, 11),
                                 fontWeight: FontWeight.bold,
                               ),
@@ -374,7 +384,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                     nextMapName: _controller.nextMapName,
                     respawnLabel: _controller.currentRespawnLabel,
                     mapName: map.config.displayName,
-                    topicName: widget.topic.label,
+                    topicName: _controller.resolvedTopic.label,
                     monstersDefeated: _controller.defeatedCount,
                     totalMonsters: _controller.monsters.length,
                     correctAnswers: _controller.correctAnswers,

@@ -90,10 +90,112 @@ extension LibraryCategoryInfo on LibraryCategory {
   }
 }
 
+LibraryCategory? tryParseLibraryCategory(String topicId) {
+  final normalized = topicId.trim().toLowerCase();
+  for (final cat in LibraryCategory.values) {
+    if (cat.name == normalized) return cat;
+  }
+  return null;
+}
+
+String humanizeTopicId(String topicId) {
+  final parts = topicId
+      .trim()
+      .split(RegExp(r'[_\-\s]+'))
+      .where((p) => p.isNotEmpty)
+      .map((p) => '${p[0].toUpperCase()}${p.substring(1)}');
+  final joined = parts.join(' ');
+  return joined.isEmpty ? 'Spanish Topic' : joined;
+}
+
+/// Dynamic curriculum topic supporting both built-in starter topics and
+/// newly created topics published from the BattleLingual Admin Portal.
+class LibraryTopic {
+  static const IconData defaultFallbackIcon = Icons.menu_book_rounded;
+
+  static const List<Color> _customAccentPalette = [
+    AppColors.accentGold,
+    AppColors.highlightCyan,
+    AppColors.accentAmber,
+    AppColors.primaryBlueLight,
+    AppColors.success,
+    AppColors.highlightMagenta,
+  ];
+
+  final String id;
+  final String label;
+  final String spanishTitle;
+  final String iconImage;
+  final IconData fallbackIcon;
+  final Color accentColor;
+  final LibraryCategory? legacyCategory;
+
+  const LibraryTopic({
+    required this.id,
+    required this.label,
+    required this.spanishTitle,
+    this.iconImage = '',
+    this.fallbackIcon = defaultFallbackIcon,
+    this.accentColor = AppColors.accentGold,
+    this.legacyCategory,
+  });
+
+  factory LibraryTopic.fromLegacy(
+    LibraryCategory category, {
+    String? label,
+    String? spanishTitle,
+    String iconImage = '',
+  }) {
+    final cleanLabel = label?.trim() ?? '';
+    final cleanSpanish = spanishTitle?.trim() ?? '';
+    return LibraryTopic(
+      id: category.name,
+      label: cleanLabel.isNotEmpty ? cleanLabel : category.label,
+      spanishTitle:
+          cleanSpanish.isNotEmpty ? cleanSpanish : category.spanishTitle,
+      iconImage: iconImage.trim(),
+      fallbackIcon: category.icon,
+      accentColor: category.accentColor,
+      legacyCategory: category,
+    );
+  }
+
+  factory LibraryTopic.fromMetadata({
+    required String id,
+    String label = '',
+    String spanishTitle = '',
+    String iconImage = '',
+  }) {
+    final legacy = tryParseLibraryCategory(id);
+    if (legacy != null) {
+      return LibraryTopic.fromLegacy(
+        legacy,
+        label: label,
+        spanishTitle: spanishTitle,
+        iconImage: iconImage,
+      );
+    }
+    final cleanId = id.trim();
+    final cleanLabel = label.trim();
+    final cleanSpanish = spanishTitle.trim();
+    final colorIdx = cleanId.codeUnits.fold<int>(0, (sum, c) => sum + c) %
+        _customAccentPalette.length;
+    return LibraryTopic(
+      id: cleanId,
+      label: cleanLabel.isNotEmpty ? cleanLabel : humanizeTopicId(cleanId),
+      spanishTitle: cleanSpanish.isNotEmpty ? cleanSpanish : cleanLabel,
+      iconImage: iconImage.trim(),
+      fallbackIcon: defaultFallbackIcon,
+      accentColor: _customAccentPalette[colorIdx],
+    );
+  }
+}
+
 /// Immutable vocabulary item in the Spanish Library.
 class LibraryWordItem {
   final String id;
   final LibraryCategory category;
+  final String topicId;
   final String spanish;
   final String english;
   final String phonetic;
@@ -105,6 +207,7 @@ class LibraryWordItem {
   const LibraryWordItem({
     required this.id,
     required this.category,
+    this.topicId = '',
     required this.spanish,
     required this.english,
     required this.phonetic,
@@ -114,10 +217,14 @@ class LibraryWordItem {
     this.isMastered = false,
   });
 
-  LibraryWordItem copyWith({bool? isMastered}) {
+  String get effectiveTopicId =>
+      topicId.trim().isNotEmpty ? topicId.trim() : category.name;
+
+  LibraryWordItem copyWith({bool? isMastered, String? topicId}) {
     return LibraryWordItem(
       id: id,
       category: category,
+      topicId: topicId ?? this.topicId,
       spanish: spanish,
       english: english,
       phonetic: phonetic,

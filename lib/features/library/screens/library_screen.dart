@@ -13,9 +13,14 @@ import 'package:battlelingual/features/tutorial/widgets/interactive_tutorial_mod
 import 'package:flutter/material.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key, this.initialCategory});
+  const LibraryScreen({
+    super.key,
+    this.initialCategory,
+    this.initialTopicId,
+  });
 
   final LibraryCategory? initialCategory;
+  final String? initialTopicId;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -29,7 +34,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = LibraryController(initialCategory: widget.initialCategory);
+    _controller = LibraryController(
+      initialCategory: widget.initialCategory,
+      initialTopicId: widget.initialTopicId,
+    );
     _controller.onSpeechError = (message) {
       if (!mounted) return;
       showCenterNoticeModal(
@@ -105,9 +113,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               Expanded(
                                 flex: 21,
                                 child: LibraryCategorySidebar(
-                                  selectedCategory: _controller.selectedCategory,
-                                  categoryCounts: _controller.categoryCounts,
-                                  onCategorySelected: _controller.selectCategory,
+                                  topics: _controller.topics,
+                                  selectedTopicId: _controller.selectedTopicId,
+                                  topicCounts: _controller.topicCounts,
+                                  onTopicSelected: _controller.selectTopic,
                                 ),
                               ),
                               SizedBox(width: ResponsiveUtils.width(context, 10)),
@@ -115,6 +124,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 flex: 39,
                                 child: LibraryWordList(
                                   activeCategory: _controller.selectedCategory,
+                                  activeTopic: _controller.selectedTopic,
                                   words: visibleWords,
                                   selectedWordId: activeWord.id,
                                   speakingKey: _controller.speakingKey,

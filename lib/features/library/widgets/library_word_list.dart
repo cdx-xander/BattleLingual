@@ -7,7 +7,8 @@ import 'package:battlelingual/features/library/widgets/library_word_card.dart';
 import 'package:flutter/material.dart';
 
 class LibraryWordList extends StatelessWidget {
-  final LibraryCategory activeCategory;
+  final LibraryCategory? activeCategory;
+  final LibraryTopic? activeTopic;
   final List<LibraryWordItem> words;
   final String selectedWordId;
   final String? speakingKey;
@@ -19,7 +20,8 @@ class LibraryWordList extends StatelessWidget {
 
   const LibraryWordList({
     super.key,
-    required this.activeCategory,
+    this.activeCategory,
+    this.activeTopic,
     required this.words,
     required this.selectedWordId,
     required this.speakingKey,
@@ -65,7 +67,8 @@ class LibraryWordList extends StatelessWidget {
                   decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
-                    hintText: 'Search ${activeCategory.label} (ES or EN)...',
+                    hintText:
+                        'Search ${activeTopic?.label ?? activeCategory?.label ?? 'Spanish'} (ES or EN)...',
                     hintStyle: TextStyle(
                       color: AppColors.textPrimary.withValues(alpha: 0.55),
                       fontSize: ResponsiveUtils.fontSize(context, 11),

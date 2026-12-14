@@ -446,6 +446,7 @@ class VocabularyTopicRecord {
   final String language;
   final String label;
   final String spanishTitle;
+  final String iconImage;
   final int version;
   final String status;
   final DateTime updatedAt;
@@ -455,6 +456,7 @@ class VocabularyTopicRecord {
     this.language = 'es',
     required this.label,
     required this.spanishTitle,
+    this.iconImage = '',
     required this.version,
     this.status = 'published',
     required this.updatedAt,
@@ -465,6 +467,7 @@ class VocabularyTopicRecord {
         'language': language,
         'label': label,
         'spanish_title': spanishTitle,
+        'icon_image': iconImage,
         'version': version,
         'status': status,
         'updated_at': updatedAt.toIso8601String(),
@@ -476,6 +479,7 @@ class VocabularyTopicRecord {
       language: (map['language'] as String?) ?? 'es',
       label: (map['label'] as String?) ?? '',
       spanishTitle: (map['spanish_title'] as String?) ?? '',
+      iconImage: (map['icon_image'] as String?) ?? '',
       version: (map['version'] as int?) ?? 1,
       status: (map['status'] as String?) ?? 'published',
       updatedAt:

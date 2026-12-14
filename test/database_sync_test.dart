@@ -1,10 +1,15 @@
 import 'dart:async';
 
+import 'package:battlelingual/core/components/topic_icon_badge.dart';
 import 'package:battlelingual/core/database/app_database.dart';
 import 'package:battlelingual/core/services/cloud_sync_service.dart';
 import 'package:battlelingual/core/services/game_state_service.dart';
 import 'package:battlelingual/features/authentication/screens/sign_in_screen.dart';
+import 'package:battlelingual/features/gameplay/controller/gameplay_controller.dart';
+import 'package:battlelingual/features/gameplay/screens/topic_selection_screen.dart';
 import 'package:battlelingual/features/library/models/library_word_item.dart';
+import 'package:battlelingual/features/library/screens/library_screen.dart';
+import 'package:battlelingual/features/looby/models/lobby_hero.dart';
 import 'package:battlelingual/features/looby/screens/lobby_screen.dart';
 import 'package:battlelingual/features/shop/models/hero_shop_item.dart';
 import 'package:flutter/material.dart';
@@ -379,6 +384,210 @@ void main() {
       await gs.recordInBattleAnswer(word: missedWord, isCorrect: false);
       final reordered = gs.wordsForCategory(LibraryCategory.greetings);
       expect(reordered.first.spanish, 'Mucho gusto');
+    });
+
+    testWidgets('syncs newly published admin topic with optional icon image and common fallback icon', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const tinyPngDataUri =
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+      final gs = GameStateService.instance;
+      await tester.runAsync(() async {
+        await gs.initialize();
+        cloudBackend.publishedTopics.add({
+          'id': 'food_and_drinks',
+          'language': 'es',
+          'label': 'Comida y Bebidas',
+          'spanishTitle': 'Comida y Bebidas',
+          'iconImage': '',
+          'version': 2,
+          'status': 'published',
+          'words': [
+            {
+              'id': 'fd_1',
+              'spanish': 'Pan',
+              'english': 'Bread',
+              'phonetic': 'pahn',
+              'partOfSpeech': 'Noun',
+              'exampleSpanish': 'Todos los días desayuno pan.',
+              'exampleEnglish': 'I eat bread for breakfast every day.',
+              'deeplVerified': true,
+              'status': 'approved',
+            },
+            {
+              'id': 'fd_2',
+              'spanish': 'Agua',
+              'english': 'Water',
+              'phonetic': 'AH-gwah',
+              'partOfSpeech': 'Noun',
+              'exampleSpanish': 'Por favor, tómate un vaso de agua.',
+              'exampleEnglish': 'Please drink a glass of water.',
+              'deeplVerified': true,
+              'status': 'approved',
+            },
+            {
+              'id': 'fd_3',
+              'spanish': 'Leche',
+              'english': 'Milk',
+              'phonetic': 'LEH-cheh',
+              'partOfSpeech': 'Noun',
+              'exampleSpanish': 'A ella le gusta la leche fría con galletas.',
+              'exampleEnglish': 'She likes cold milk with cookies.',
+              'deeplVerified': true,
+              'status': 'approved',
+            },
+            {
+              'id': 'fd_4',
+              'spanish': 'Café',
+              'english': 'Coffee',
+              'phonetic': 'kah-FEH',
+              'partOfSpeech': 'Noun',
+              'exampleSpanish': 'Mi padre toma café caliente por la mañana.',
+              'exampleEnglish': 'My father drinks hot coffee in the morning.',
+              'deeplVerified': true,
+              'status': 'approved',
+            },
+          ],
+        });
+        await gs.syncVocabularyFromCloud();
+      });
+
+      // Topic appears dynamically without polluting Greetings
+      expect(
+        gs.availableTopics.any((t) => t.id == 'food_and_drinks'),
+        isTrue,
+      );
+      expect(
+        gs.wordsForTopic('food_and_drinks').map((w) => w.spanish),
+        containsAll(['Pan', 'Agua', 'Leche', 'Café']),
+      );
+      expect(
+        gs.wordsForCategory(LibraryCategory.greetings).any((w) => w.spanish == 'Pan'),
+        isFalse,
+      );
+      expect(gs.topicById('food_and_drinks').iconImage, isEmpty);
+
+      // Dynamic topic can start a playable battle in GameplayController
+      final battleCtrl = GameplayController(
+        hero: defaultLobbyHeroes.first,
+        topicId: 'food_and_drinks',
+      );
+      await tester.runAsync(() => battleCtrl.startBattle());
+      expect(battleCtrl.loadError, isNull);
+      expect(battleCtrl.resolvedTopic.id, 'food_and_drinks');
+      expect(battleCtrl.resolvedTopic.label, 'Comida y Bebidas');
+      expect(battleCtrl.monsters.length, 12);
+      expect(
+        battleCtrl.monsters.first.currentWord.effectiveTopicId,
+        'food_and_drinks',
+      );
+      expect(battleCtrl.monsters.first.options.length, 4);
+      battleCtrl.dispose();
+
+      // TopicSelectionScreen renders Comida y Bebidas with fallback common icon when unset
+      await tester.pumpWidget(MaterialApp(home: TopicSelectionScreen()));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Comida y Bebidas'), findsWidgets);
+      expect(find.byIcon(LibraryTopic.defaultFallbackIcon), findsOneWidget);
+
+      // Admin later uploads a small custom icon image -> live stream updates mobile badge
+      await tester.runAsync(() async {
+        cloudBackend.emitLivePublishedTopics([
+          {
+            'id': 'food_and_drinks',
+            'language': 'es',
+            'label': 'Comida y Bebidas',
+            'spanishTitle': 'Comida y Bebidas',
+            'iconImage': tinyPngDataUri,
+            'version': 3,
+            'status': 'published',
+            'words': [
+              {
+                'id': 'fd_1',
+                'spanish': 'Pan',
+                'english': 'Bread',
+                'phonetic': 'pahn',
+                'partOfSpeech': 'Noun',
+                'exampleSpanish': 'Todos los días desayuno pan.',
+                'exampleEnglish': 'I eat bread for breakfast every day.',
+                'deeplVerified': true,
+                'status': 'approved',
+              },
+              {
+                'id': 'fd_2',
+                'spanish': 'Agua',
+                'english': 'Water',
+                'phonetic': 'AH-gwah',
+                'partOfSpeech': 'Noun',
+                'exampleSpanish': 'Por favor, tómate un vaso de agua.',
+                'exampleEnglish': 'Please drink a glass of water.',
+                'deeplVerified': true,
+                'status': 'approved',
+              },
+            ],
+          },
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(gs.topicById('food_and_drinks').iconImage, tinyPngDataUri);
+      expect(find.byIcon(LibraryTopic.defaultFallbackIcon), findsNothing);
+      final badgeWidget = tester.widget<TopicIconBadge>(
+        find.byWidgetPredicate(
+          (w) => w is TopicIconBadge && w.topic.id == 'food_and_drinks',
+        ),
+      );
+      expect(badgeWidget.topic.iconImage, tinyPngDataUri);
+
+      // LibraryScreen displays the new topic too (word appears in both list card & detail panel)
+      await tester.pumpWidget(
+        const MaterialApp(home: LibraryScreen(initialTopicId: 'food_and_drinks')),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Pan'), findsWidgets);
+      expect(find.text('Bread'), findsWidgets);
+      expect(find.text('Agua'), findsOneWidget);
+      expect(find.text('COMIDA Y BEBIDAS'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Comida y Bebidas'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is TopicIconBadge &&
+              w.topic.id == 'food_and_drinks' &&
+              w.topic.iconImage == tinyPngDataUri,
+        ),
+        findsWidgets,
+      );
+
+      // Moving the custom topic back to Draft in admin hides it cleanly
+      await tester.runAsync(() async {
+        cloudBackend.emitLivePublishedTopics([
+          {
+            'id': 'greetings',
+            'language': 'es',
+            'label': 'Greetings',
+            'spanishTitle': 'Saludos',
+            'iconImage': '',
+            'version': 7,
+            'status': 'published',
+            'words': const [],
+          },
+        ]);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      expect(
+        gs.availableTopics.any((t) => t.id == 'food_and_drinks'),
+        isFalse,
+      );
     });
 
     test('prevents simultaneous 2-device play and merges offline progress with cloud', () async {

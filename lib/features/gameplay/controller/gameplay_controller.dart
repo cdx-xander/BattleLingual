@@ -40,6 +40,7 @@ class GameplayController extends ChangeNotifier {
 
   final LobbyHero hero;
   final LibraryCategory topic;
+  final String? topicId;
   final BattleMapConfig? fixedMap;
   final TopicRunProgress? resumeProgress;
 
@@ -98,7 +99,8 @@ class GameplayController extends ChangeNotifier {
 
   GameplayController({
     required this.hero,
-    required this.topic,
+    this.topic = LibraryCategory.greetings,
+    this.topicId,
     this.fixedMap,
     this.resumeProgress,
     @visibleForTesting LibraryTtsService? ttsService,
@@ -118,6 +120,12 @@ class GameplayController extends ChangeNotifier {
     AudioService.instance.startGameplayAmbience();
   }
 
+  String get effectiveTopicId =>
+      (topicId != null && topicId!.trim().isNotEmpty)
+          ? topicId!.trim()
+          : topic.name;
+  LibraryTopic get resolvedTopic =>
+      GameStateService.instance.topicById(effectiveTopicId);
   LoadedBattleMap? get map => _map;
   String? get loadError => _loadError;
   int get currentMapIndex => _currentMapIndex;
@@ -288,11 +296,12 @@ class GameplayController extends ChangeNotifier {
       );
 
       // Build smart battle deck: session missed words first, then due/spaced review words.
-      final orderedByReview = GameStateService.instance.wordsForCategory(topic);
+      final orderedByReview =
+          GameStateService.instance.wordsForTopic(effectiveTopicId);
       _topicWords = orderedByReview.isNotEmpty
           ? orderedByReview
           : defaultSpanishLibraryWords
-              .where((w) => w.category == topic)
+              .where((w) => w.effectiveTopicId == effectiveTopicId)
               .toList();
       _rebuildWordDeck();
 
@@ -360,7 +369,7 @@ class GameplayController extends ChangeNotifier {
     unawaited(
       GameStateService.instance.saveTopicRunProgress(
         TopicRunProgress(
-          topicId: topic.name,
+          topicId: effectiveTopicId,
           mapIndex: _currentMapIndex,
           reachedFlagIndex: -1,
           defeatedMonsterIds: const [],
@@ -415,7 +424,7 @@ class GameplayController extends ChangeNotifier {
     final defeatedIds =
         _monsters.where((m) => !m.isAlive).map((m) => m.id).toList();
     final progress = TopicRunProgress(
-      topicId: topic.name,
+      topicId: effectiveTopicId,
       mapIndex: _isVictory
           ? (_currentMapIndex + 1) % battleMapConfigs.length
           : _currentMapIndex,
@@ -483,6 +492,9 @@ class GameplayController extends ChangeNotifier {
   LibraryWordItem _drawNextWord({String? excludeWordId}) {
     if (_wordDeck.isEmpty) {
       _rebuildWordDeck();
+    }
+    if (_wordDeck.isEmpty) {
+      return defaultSpanishLibraryWords.first;
     }
     final avoidRecent =
         _topicWords.length >= 3 ? _recentWordIds.toSet() : <String>{};
@@ -1101,8 +1113,8 @@ class GameplayController extends ChangeNotifier {
       GameStateService.instance.recordBattleOutcome(
         mapId: map.config.id,
         mapName: map.config.displayName,
-        topicId: topic.name,
-        topicLabel: topic.label,
+        topicId: effectiveTopicId,
+        topicLabel: resolvedTopic.label,
         heroId: hero.id,
         isVictory: isVictory,
         monstersDefeated: defeatedCount,
